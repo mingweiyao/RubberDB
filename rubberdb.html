@@ -1,0 +1,2839 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RubberDB · 产胶植物综合数据库 · A Comprehensive Database for Rubber-Producing Plants</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600;9..144,700;9..144,800&family=Manrope:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: {
+        display: ['Fraunces', 'serif'],
+        sans: ['Manrope', 'system-ui', 'sans-serif'],
+        mono: ['JetBrains Mono', 'monospace'],
+      },
+      colors: {
+        cream: { 50: '#FDFBF6', 100: '#F8F4EB', 200: '#F0E9D9', 300: '#E2DBC8' },
+        ink: { DEFAULT: '#1A1F1A', soft: '#5A6258', faint: '#9BA396' },
+        forest: { 50: '#EEF3EC', 100: '#DDE5D0', 300: '#7A9476', 500: '#4A6B47', 700: '#2C4A2C', 900: '#1B3019' },
+        amber: { 100: '#F5E6CC', 300: '#E8C599', 500: '#C77F2C', 700: '#945A1A' },
+        bark: '#6B5439',
+        latex: '#FEFBF4',
+      },
+    }
+  }
+}
+</script>
+<style>
+:root {
+  --bg-cream: #F8F4EB;
+  --bg-paper: #FDFBF6;
+  --bg-card: #FEFBF4;
+  --ink: #1A1F1A;
+  --ink-soft: #5A6258;
+  --primary: #2C4A2C;
+  --primary-light: #4A6B47;
+  --accent: #C77F2C;
+  --accent-light: #E8C599;
+  --border: #E2DBC8;
+  --leaf-pale: #DDE5D0;
+}
+* { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+html, body { background: var(--bg-cream); color: var(--ink); font-family: 'Manrope', sans-serif; }
+body {
+  background-image:
+    radial-gradient(at 8% 0%, rgba(74, 107, 71, 0.04) 0%, transparent 45%),
+    radial-gradient(at 92% 100%, rgba(199, 127, 44, 0.05) 0%, transparent 50%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+.font-display { font-family: 'Fraunces', serif; font-optical-sizing: auto; }
+.font-mono { font-family: 'JetBrains Mono', monospace; }
+
+/* Decorative botanical line */
+.botline { background-image: linear-gradient(90deg, transparent, var(--border) 20%, var(--border) 80%, transparent); height: 1px; }
+
+/* Glass card */
+.card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; }
+.card-hover:hover { border-color: var(--primary-light); box-shadow: 0 8px 24px -12px rgba(28, 48, 25, 0.15); transition: all 0.25s ease; }
+
+/* Subtle paper texture using SVG noise */
+.paper-grain { position: relative; }
+.paper-grain::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+
+/* Nav active state */
+.nav-link { position: relative; padding: 0.4rem 0; }
+.nav-link.active::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: var(--accent); }
+.nav-link:hover { color: var(--primary); }
+
+/* Buttons */
+.btn-primary { background: var(--primary); color: white; padding: 0.6rem 1.25rem; border-radius: 4px; font-weight: 500; transition: all 0.2s; display: inline-flex; align-items: center; gap: 0.5rem; }
+.btn-primary:hover { background: var(--primary-light); transform: translateY(-1px); }
+.btn-secondary { border: 1px solid var(--border); background: var(--bg-card); color: var(--ink); padding: 0.55rem 1.15rem; border-radius: 4px; font-weight: 500; display: inline-flex; align-items: center; gap: 0.5rem; transition: all 0.2s; }
+.btn-secondary:hover { border-color: var(--primary); color: var(--primary); }
+.btn-accent { background: var(--accent); color: white; padding: 0.6rem 1.25rem; border-radius: 4px; font-weight: 500; display: inline-flex; align-items: center; gap: 0.5rem; }
+.btn-accent:hover { background: var(--accent-light); color: var(--ink); }
+
+/* Tag chips */
+.chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.72rem; font-weight: 500; }
+.chip-green { background: var(--leaf-pale); color: var(--primary); }
+.chip-amber { background: var(--accent-light); color: var(--accent); }
+.chip-cream { background: var(--bg-cream); color: var(--ink-soft); border: 1px solid var(--border); }
+
+/* Tables */
+.tbl { width: 100%; border-collapse: collapse; }
+.tbl th { text-align: left; font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-soft); padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); background: var(--bg-cream); }
+.tbl td { padding: 0.85rem 1rem; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.tbl tr:hover td { background: var(--bg-cream); }
+
+/* Tabs */
+.tab { padding: 0.7rem 1.1rem; border-bottom: 2px solid transparent; cursor: pointer; font-weight: 500; color: var(--ink-soft); transition: all 0.15s; }
+.tab.active { border-bottom-color: var(--accent); color: var(--ink); }
+.tab:hover:not(.active) { color: var(--primary); }
+
+/* Pathway nodes */
+.pw-node { cursor: pointer; transition: all 0.2s; }
+.pw-node:hover .pw-circle { fill: var(--accent); stroke-width: 3; }
+.pw-node.active .pw-circle { fill: var(--accent); }
+
+/* Animations */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.fade-up { animation: fadeUp 0.5s ease both; }
+.fade-up-1 { animation-delay: 0.05s; }
+.fade-up-2 { animation-delay: 0.1s; }
+.fade-up-3 { animation-delay: 0.15s; }
+.fade-up-4 { animation-delay: 0.2s; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--bg-cream); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--primary-light); }
+
+/* Code/sequence display */
+.seq { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; line-height: 1.5; word-break: break-all; padding: 1rem; background: var(--bg-cream); border: 1px solid var(--border); border-radius: 4px; }
+
+/* Fancy underline link */
+.link-u { color: var(--primary); text-decoration: underline; text-decoration-color: var(--accent-light); text-underline-offset: 3px; }
+.link-u:hover { text-decoration-color: var(--accent); }
+
+/* Sidebar nav */
+.side-nav-link { display: block; padding: 0.5rem 0.85rem; border-radius: 4px; font-size: 0.88rem; color: var(--ink-soft); }
+.side-nav-link:hover { background: var(--bg-cream); color: var(--primary); }
+.side-nav-link.active { background: var(--leaf-pale); color: var(--primary); font-weight: 600; }
+
+/* Decorative dotted divider */
+.dotted { background-image: radial-gradient(circle, var(--border) 1px, transparent 1px); background-size: 8px 8px; height: 1px; background-repeat: repeat-x; }
+
+/* Hero leaf SVG positioning */
+.hero-leaf { position: absolute; opacity: 0.08; pointer-events: none; }
+</style>
+</head>
+<body>
+
+<!-- ========================================= TOP BAR ========================================= -->
+<header class="border-b border-cream-300 bg-cream-50/80 backdrop-blur sticky top-0 z-40">
+  <div class="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between">
+    <a href="#/" class="flex items-center gap-3 group">
+      <!-- Logo: stylized rubber drop on a leaf -->
+      <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+        <path d="M20 4 C 12 4, 4 14, 4 22 C 4 30, 11 36, 20 36 C 29 36, 36 30, 36 22 C 36 14, 28 4, 20 4 Z" fill="#2C4A2C"/>
+        <path d="M20 10 C 16 10, 13 14, 13 18 C 13 22, 16 25, 20 25 C 24 25, 27 22, 27 18 C 27 14, 24 10, 20 10 Z" fill="#C77F2C"/>
+        <path d="M19 9 L 19 4" stroke="#2C4A2C" stroke-width="1.5" stroke-linecap="round"/>
+        <ellipse cx="17" cy="15" rx="2" ry="3" fill="#FEFBF4" opacity="0.6"/>
+      </svg>
+      <div class="leading-tight">
+        <div class="font-display font-700 text-xl tracking-tight">RubberDB</div>
+        <div class="text-[10px] uppercase tracking-widest text-ink-soft">Rubber-Producing Plants</div>
+      </div>
+    </a>
+
+    <nav class="hidden lg:flex items-center gap-7 text-sm font-medium">
+      <a href="#/species" class="nav-link" data-nav="species">物种 Species</a>
+      <a href="#/search" class="nav-link" data-nav="search">基因 Genes</a>
+      <a href="#/pathway" class="nav-link" data-nav="pathway">通路 Pathways</a>
+      <a href="#/families" class="nav-link" data-nav="families">家族 Families</a>
+      <a href="#/datasets" class="nav-link" data-nav="datasets">组学 Omics</a>
+      <a href="#/literature" class="nav-link" data-nav="literature">文献 Literature</a>
+      <a href="#/blast" class="nav-link" data-nav="blast">BLAST</a>
+      <a href="#/browser" class="nav-link" data-nav="browser">基因组 Browser</a>
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <a href="#/upload" class="btn-secondary text-sm">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        上传 Submit
+      </a>
+      <a href="#/api" class="btn-primary text-sm">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        API
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- ========================================= MAIN CONTENT ========================================= -->
+<main id="app" class="min-h-[calc(100vh-160px)]"></main>
+
+<!-- ========================================= FOOTER ========================================= -->
+<footer class="mt-24 border-t border-cream-300 bg-cream-100">
+  <div class="max-w-7xl mx-auto px-6 py-10 grid md:grid-cols-4 gap-8 text-sm">
+    <div>
+      <div class="font-display font-700 text-lg">RubberDB</div>
+      <p class="text-ink-soft mt-2 text-xs leading-relaxed">A community resource for rubber-producing plant genomics, latex biology, and natural rubber biosynthesis research. Open data, open science.</p>
+    </div>
+    <div>
+      <div class="font-semibold text-xs uppercase tracking-widest text-ink-soft mb-3">Resources</div>
+      <ul class="space-y-1.5 text-ink-soft">
+        <li><a class="hover:text-forest-700" href="#/species">Species directory</a></li>
+        <li><a class="hover:text-forest-700" href="#/datasets">Datasets</a></li>
+        <li><a class="hover:text-forest-700" href="#/germplasm">Germplasm</a></li>
+        <li><a class="hover:text-forest-700" href="#/literature">Literature</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="font-semibold text-xs uppercase tracking-widest text-ink-soft mb-3">Tools</div>
+      <ul class="space-y-1.5 text-ink-soft">
+        <li><a class="hover:text-forest-700" href="#/blast">BLAST</a></li>
+        <li><a class="hover:text-forest-700" href="#/browser">Genome browser</a></li>
+        <li><a class="hover:text-forest-700" href="#/pathway">Pathway viewer</a></li>
+        <li><a class="hover:text-forest-700" href="#/api">API</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="font-semibold text-xs uppercase tracking-widest text-ink-soft mb-3">Community</div>
+      <ul class="space-y-1.5 text-ink-soft">
+        <li><a class="hover:text-forest-700" href="#/upload">Submit data</a></li>
+        <li><a class="hover:text-forest-700" href="#/about">About</a></li>
+        <li><a class="hover:text-forest-700" href="#/about">Citing RubberDB</a></li>
+        <li><a class="hover:text-forest-700" href="#/about">Contact</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="border-t border-cream-300">
+    <div class="max-w-7xl mx-auto px-6 py-4 text-xs text-ink-faint flex items-center justify-between">
+      <div>RubberDB v0.1 · Prototype · Build 2026.05</div>
+      <div>Released under CC-BY-4.0 · Powered by FastAPI · PostgreSQL · JBrowse 2</div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ============================================================================
+// MOCK DATA
+// ============================================================================
+const SPECIES = [
+  {
+    id: 'hevea_brasiliensis', sci: 'Hevea brasiliensis', cn: '巴西橡胶树', en: 'Para rubber tree',
+    family: 'Euphorbiaceae', cnFamily: '大戟科', chr: '2n = 36', genomeSize: '~2.15 Gb',
+    lifestyle: '热带乔木 · Tropical perennial tree', primary: true,
+    rubberQ: '商品天然橡胶 98% 来源 / 96% global NR',
+    color: '#2C4A2C',
+    assemblies: 4, genes: 43792, transcriptomes: 142, germplasms: 19141,
+    description: '世界天然橡胶的主要来源。胶乳在韧皮部以下的分泌道（laticifers）中合成与储存，含有顺式聚异戊二烯（cis-1,4-polyisoprene）。橡胶粒子膜上富集 REF/SRPP 蛋白家族。',
+    landmarkGenes: ['HbREF1', 'HbSRPP', 'HbCPT5', 'HbHRT1', 'HbHMGR1'],
+    image: '🌳'
+  },
+  {
+    id: 'taraxacum_kok_saghyz', sci: 'Taraxacum kok-saghyz', cn: '橡胶草 / 俄罗斯蒲公英', en: 'Russian dandelion / TKS',
+    family: 'Asteraceae', cnFamily: '菊科', chr: '2n = 16', genomeSize: '~1.29 Gb',
+    lifestyle: '温带多年生草本 · Temperate perennial herb', primary: true,
+    rubberQ: '高分子量天然橡胶 / 替代来源研究热点',
+    color: '#4A6B47',
+    assemblies: 3, genes: 46731, transcriptomes: 67, germplasms: 312,
+    description: '可种植于温带的替代产胶作物。橡胶在根部的乳管细胞中合成，CPT/CPTL 与 SRPP 基因家族相比近缘非产胶物种 T. mongolicum 显著扩张。',
+    landmarkGenes: ['TkSRPP3', 'TkSRPP5', 'TkCPT1', 'TkCPT3', 'TkREF'],
+    image: '🌼'
+  },
+  {
+    id: 'parthenium_argentatum', sci: 'Parthenium argentatum', cn: '银胶菊', en: 'Guayule',
+    family: 'Asteraceae', cnFamily: '菊科', chr: '2n = 36 (allotetraploid)', genomeSize: '~1.41 Gb',
+    lifestyle: '半干旱灌木 · Semi-arid shrub', primary: true,
+    rubberQ: '低致敏天然橡胶 / 医用乳胶替代源',
+    color: '#7A9476',
+    assemblies: 2, genes: 51842, transcriptomes: 38, germplasms: 89,
+    description: '原产于墨西哥北部和美国西南部干旱地区。橡胶在茎和根部的薄壁组织细胞中合成，因其乳胶不含致敏蛋白，被作为医疗手套等医用乳胶的替代来源。',
+    landmarkGenes: ['PaCPT1', 'PaSRPP1', 'PaHMGR2', 'PaFPS1'],
+    image: '🌿'
+  },
+  {
+    id: 'eucommia_ulmoides', sci: 'Eucommia ulmoides', cn: '杜仲', en: 'Hardy rubber tree',
+    family: 'Eucommiaceae', cnFamily: '杜仲科', chr: '2n = 34', genomeSize: '~1.18 Gb',
+    lifestyle: '温带落叶乔木 · Temperate deciduous tree', primary: true,
+    rubberQ: '反式-1,4-聚异戊二烯（trans rubber，杜仲胶）',
+    color: '#945A1A',
+    assemblies: 2, genes: 32624, transcriptomes: 41, germplasms: 156,
+    description: '中国特有种。产生反式构型的天然橡胶（杜仲胶 / gutta-percha-like），与 Hevea 的顺式橡胶机理不同，工程材料和绿色轮胎研究的重要资源。',
+    landmarkGenes: ['EuTPT1', 'EuTPT3', 'EuFPS1', 'EuHMGR'],
+    image: '🌲'
+  },
+  {
+    id: 'lactuca_sativa', sci: 'Lactuca sativa', cn: '莴苣', en: 'Lettuce',
+    family: 'Asteraceae', cnFamily: '菊科', chr: '2n = 18', genomeSize: '~2.50 Gb',
+    lifestyle: '一年生草本 · Annual herb', primary: false,
+    rubberQ: '低产胶量 / 模型对照物种',
+    color: '#7A9476',
+    assemblies: 1, genes: 38919, transcriptomes: 24, germplasms: 47,
+    description: '拥有完整高质量基因组的产胶菊科物种，常作为橡胶草同源比较的对照。其乳胶以倍半萜内酯为主，橡胶含量低。',
+    landmarkGenes: ['LsCPT3', 'LsSRPP1'],
+    image: '🥬'
+  },
+  {
+    id: 'ficus_elastica', sci: 'Ficus elastica', cn: '印度榕', en: 'Indian rubber fig',
+    family: 'Moraceae', cnFamily: '桑科', chr: '2n = 26', genomeSize: '~0.39 Gb',
+    lifestyle: '热带乔木 · Tropical tree', primary: false,
+    rubberQ: '历史商业产胶 / 现观赏为主',
+    color: '#4A6B47',
+    assemblies: 1, genes: 28412, transcriptomes: 8, germplasms: 21,
+    description: '在 Hevea brasiliensis 商业种植普及前的主要橡胶来源之一。研究价值在于其独立演化的乳管系统。',
+    landmarkGenes: ['FeCPT', 'FeSRPP'],
+    image: '🍃'
+  },
+];
+
+const FEATURED_GENES = [
+  { id: 'HBR_009284', symbol: 'HbREF1', species: 'hevea_brasiliensis', name: 'Rubber Elongation Factor 1', chr: 'Chr06', start: 18334412, end: 18335007, strand: '+', family: 'REF/SRPP', length: 198, descCN: '橡胶延伸因子，结合于橡胶粒子表面，参与聚异戊二烯链延伸的起始步骤。' },
+  { id: 'HBR_004127', symbol: 'HbSRPP1', species: 'hevea_brasiliensis', name: 'Small Rubber Particle Protein', chr: 'Chr05', start: 9211344, end: 9212103, strand: '-', family: 'REF/SRPP', length: 204, descCN: '小橡胶粒子蛋白，与 REF 同源，是橡胶粒子膜上最丰富的两类蛋白之一。' },
+  { id: 'TKS_018331', symbol: 'TkCPT1', species: 'taraxacum_kok_saghyz', name: 'cis-Prenyltransferase 1', chr: 'Chr03', start: 24512876, end: 24517219, strand: '+', family: 'CPT/CPTL', length: 290, descCN: '橡胶草中催化异戊二烯单元加成的核心酶，敲除后橡胶合成消失。' },
+  { id: 'PAR_023901', symbol: 'PaCPT1', species: 'parthenium_argentatum', name: 'cis-Prenyltransferase 1', chr: 'Scaf12', start: 1320988, end: 1325470, strand: '+', family: 'CPT/CPTL', length: 287, descCN: '银胶菊主要顺式异戊烯转移酶，于茎部薄壁细胞高表达。' },
+  { id: 'EUU_007742', symbol: 'EuTPT3', species: 'eucommia_ulmoides', name: 'trans-Prenyltransferase 3', chr: 'Chr04', start: 8842113, end: 8847002, strand: '-', family: 'TPT', length: 312, descCN: '杜仲反式异戊烯转移酶，催化反式-1,4-聚异戊二烯（杜仲胶）合成。' },
+  { id: 'HBR_011456', symbol: 'HbHRT1', species: 'hevea_brasiliensis', name: 'Hevea Rubber Transferase 1', chr: 'Chr10', start: 5621089, end: 5625673, strand: '+', family: 'CPT/CPTL', length: 281, descCN: 'Hevea 橡胶转移酶，与 REF/SRPP 复合后行使橡胶合成酶活性。' },
+];
+
+const DATASETS = [
+  { id: 'GSE145201', type: 'RNA-seq', title: 'Latex transcriptome of high-yield Hevea clones RRIM600 vs PR107', species: 'hevea_brasiliensis', samples: 24, year: 2023, source: 'NCBI GEO', external: 'https://www.ncbi.nlm.nih.gov/geo/', size: '142 GB', license: 'Open' },
+  { id: 'PRJNA819442', type: 'WGS', title: 'Whole-genome resequencing of 96 wild Hevea germplasm accessions', species: 'hevea_brasiliensis', samples: 96, year: 2022, source: 'SRA', external: 'https://www.ncbi.nlm.nih.gov/sra/', size: '4.2 TB', license: 'Open' },
+  { id: 'PXD034812', type: 'Proteomics', title: 'Rubber particle membrane proteome of Taraxacum kok-saghyz', species: 'taraxacum_kok_saghyz', samples: 12, year: 2024, source: 'PRIDE', external: 'https://www.ebi.ac.uk/pride/', size: '88 GB', license: 'Open' },
+  { id: 'GSE201338', type: 'RNA-seq', title: 'Developmental atlas of guayule (Parthenium argentatum) stem and root', species: 'parthenium_argentatum', samples: 36, year: 2023, source: 'NCBI GEO', external: 'https://www.ncbi.nlm.nih.gov/geo/', size: '209 GB', license: 'Open' },
+  { id: 'MTBLS6890', type: 'Metabolomics', title: 'Latex metabolome profiling across four Hevea cultivars', species: 'hevea_brasiliensis', samples: 48, year: 2024, source: 'MetaboLights', external: 'https://www.ebi.ac.uk/metabolights/', size: '12 GB', license: 'Open' },
+  { id: 'PRJCA014823', type: 'WGS', title: 'Chromosome-level assembly of Eucommia ulmoides cv. Qinzhong 1', species: 'eucommia_ulmoides', samples: 1, year: 2023, source: 'GSA-CNCB', external: 'https://ngdc.cncb.ac.cn/gsa/', size: '510 GB', license: 'Open' },
+  { id: 'GSE168924', type: 'ATAC-seq', title: 'Chromatin accessibility in Taraxacum kok-saghyz roots under cold induction', species: 'taraxacum_kok_saghyz', samples: 18, year: 2022, source: 'NCBI GEO', external: 'https://www.ncbi.nlm.nih.gov/geo/', size: '64 GB', license: 'Open' },
+  { id: 'RubDB-INT-001', type: 'Phenotype', title: 'Annual rubber yield phenotype panel · 412 Hevea clones · 2018-2023', species: 'hevea_brasiliensis', samples: 412, year: 2024, source: 'RubberDB internal', external: '#', size: '4 MB', license: 'CC-BY-4.0' },
+  { id: 'GSE192847', type: 'RNA-seq', title: 'Single-cell transcriptome of Hevea brasiliensis bark and laticifer', species: 'hevea_brasiliensis', samples: 8, year: 2024, source: 'NCBI GEO', external: 'https://www.ncbi.nlm.nih.gov/geo/', size: '78 GB', license: 'Open' },
+  { id: 'PXD041209', type: 'Proteomics', title: 'Comparative proteome of latex from Hevea, Guayule and TKS', species: 'multi', samples: 18, year: 2024, source: 'PRIDE', external: 'https://www.ebi.ac.uk/pride/', size: '102 GB', license: 'Open' },
+];
+
+const PUBLICATIONS = [
+  { year: 2024, title: 'Chromosome-level Hevea brasiliensis genome enables genomic prediction for rubber yield', authors: 'Wang L, Liu Y, et al.', journal: 'Nature Plants', doi: '10.1038/s41477-024-01...', species: 'hevea_brasiliensis', tag: '基因组 Genome' },
+  { year: 2024, title: 'A pan-genome of Taraxacum reveals expansion of REF/SRPP families in rubber-producing species', authors: 'Lin T, Zhang H, et al.', journal: 'Plant Cell', doi: '10.1105/tpc.24.00...', species: 'taraxacum_kok_saghyz', tag: '泛基因组 Pangenome' },
+  { year: 2023, title: 'CRISPR knockout of CPT1 abolishes natural rubber biosynthesis in Russian dandelion', authors: 'Schaller A, et al.', journal: 'PNAS', doi: '10.1073/pnas.230...', species: 'taraxacum_kok_saghyz', tag: '功能验证 Function' },
+  { year: 2023, title: 'Single-cell transcriptomics defines laticifer cell ontogeny in Hevea brasiliensis bark', authors: 'Cheng X, et al.', journal: 'New Phytologist', doi: '10.1111/nph.18...', species: 'hevea_brasiliensis', tag: '单细胞 scRNA' },
+  { year: 2023, title: 'A high-quality genome of Eucommia ulmoides reveals the evolution of trans-polyisoprene', authors: 'Liu Y, et al.', journal: 'Plant Communications', doi: '10.1016/j.xplc.23...', species: 'eucommia_ulmoides', tag: '基因组 Genome' },
+  { year: 2022, title: 'Rubber particle proteomics across phylogenetically distant rubber producers', authors: 'Cornish K, et al.', journal: 'Journal of Proteome Research', doi: '10.1021/acs.jpr...', species: 'multi', tag: '蛋白组 Proteomics' },
+  { year: 2022, title: 'Domestication signatures in 96 wild Hevea genomes identify productivity loci', authors: 'Tang C, et al.', journal: 'Plant Biotechnology Journal', doi: '10.1111/pbi.13...', species: 'hevea_brasiliensis', tag: '群体 Population' },
+  { year: 2021, title: 'Allotetraploid Parthenium argentatum genome provides insights into guayule rubber', authors: 'Padmanaban A, et al.', journal: 'Frontiers in Plant Science', doi: '10.3389/fpls.21...', species: 'parthenium_argentatum', tag: '基因组 Genome' },
+];
+
+const GENE_FAMILIES = [
+  { id: 'CPT-CPTL', name: 'CPT / CPTL', desc: 'cis-Prenyltransferase 家族，催化异戊烯单元加成；橡胶生物合成核心酶。', species: { hevea_brasiliensis: 14, taraxacum_kok_saghyz: 11, parthenium_argentatum: 9, eucommia_ulmoides: 6, lactuca_sativa: 7 }, total: 47 },
+  { id: 'REF-SRPP', name: 'REF / SRPP', desc: '橡胶粒子膜蛋白，决定橡胶粒子稳定性与延伸效率；在产胶物种中显著扩张。', species: { hevea_brasiliensis: 22, taraxacum_kok_saghyz: 16, parthenium_argentatum: 12, eucommia_ulmoides: 4, lactuca_sativa: 5 }, total: 59 },
+  { id: 'HMGR', name: 'HMGR', desc: '甲羟戊酸途径限速酶（3-Hydroxy-3-methylglutaryl-CoA reductase）。', species: { hevea_brasiliensis: 4, taraxacum_kok_saghyz: 3, parthenium_argentatum: 4, eucommia_ulmoides: 3, lactuca_sativa: 3 }, total: 17 },
+  { id: 'FPS', name: 'FPS', desc: '法尼基焦磷酸合酶（Farnesyl pyrophosphate synthase），提供橡胶起始引物。', species: { hevea_brasiliensis: 3, taraxacum_kok_saghyz: 2, parthenium_argentatum: 3, eucommia_ulmoides: 2, lactuca_sativa: 2 }, total: 12 },
+  { id: 'IDI', name: 'IDI', desc: '异戊烯焦磷酸异构酶，平衡 IPP 与 DMAPP 库。', species: { hevea_brasiliensis: 2, taraxacum_kok_saghyz: 2, parthenium_argentatum: 2, eucommia_ulmoides: 2, lactuca_sativa: 2 }, total: 10 },
+  { id: 'TPT', name: 'TPT (trans-)', desc: '反式异戊烯转移酶，存在于杜仲（产反式胶）中。', species: { eucommia_ulmoides: 5 }, total: 5 },
+];
+
+const GERMPLASM_HEVEA = [
+  { id: 'RRIM600', clone: 'RRIM600', origin: 'Malaysia', year: 1937, parent: 'Tjir 1 × PB 86', yield: '高 (≥1500 kg/ha)', traits: '生长快 / 高产 / 中度抗 SALB', registry: 'Wickham' },
+  { id: 'PB217', clone: 'PB 217', origin: 'Malaysia', year: 1976, parent: 'PB 5/51 × PB 6/9', yield: '高 (≥1700 kg/ha)', traits: '后期高产 / 寒冷敏感', registry: 'Wickham' },
+  { id: 'PB260', clone: 'PB 260', origin: 'Malaysia', year: 1980, parent: 'PB 5/51 × PB 49', yield: '高 (≥1800 kg/ha)', traits: '速生 / TPD 中度', registry: 'Wickham' },
+  { id: 'GT1', clone: 'GT 1', origin: 'Indonesia', year: 1921, parent: 'Primary clone', yield: '中 (~1200 kg/ha)', traits: '抗逆性强 / 抗风', registry: 'Wickham' },
+  { id: 'PR107', clone: 'PR 107', origin: 'Indonesia', year: 1929, parent: 'Primary clone', yield: '中', traits: '历史标杆品种 / 育种亲本', registry: 'Wickham' },
+  { id: 'IAN873', clone: 'IAN 873', origin: 'Brazil', year: 1953, parent: 'PB 86 × FA 1717', yield: '中', traits: '抗 SALB 较强', registry: 'Wickham' },
+  { id: 'AC58', clone: 'AC 58', origin: 'Brazil (wild)', year: '—', parent: 'Wild collection · Acre', yield: '低', traits: '高遗传多样性 / 育种资源', registry: 'Wild Brazilian' },
+  { id: 'MT/IT/4-3', clone: 'MT/IT/4-3', origin: 'Brazil (wild)', year: '—', parent: 'Wild collection · Mato Grosso', yield: '低', traits: '抗 SALB 候选', registry: 'Wild Brazilian' },
+];
+
+// ============================================================================
+// ROUTER
+// ============================================================================
+const routes = {
+  '/': renderHome,
+  '/species': renderSpeciesList,
+  '/species/:id': renderSpeciesDetail,
+  '/gene/:id': renderGeneDetail,
+  '/search': renderSearch,
+  '/blast': renderBlast,
+  '/browser': renderBrowser,
+  '/pathway': renderPathway,
+  '/families': renderFamilies,
+  '/datasets': renderDatasets,
+  '/germplasm': renderGermplasm,
+  '/literature': renderLiterature,
+  '/upload': renderUpload,
+  '/api': renderApi,
+  '/about': renderAbout,
+};
+
+function matchRoute(hash) {
+  const path = (hash.replace(/^#/, '') || '/').split('?')[0];
+  // Try direct match
+  if (routes[path]) return { handler: routes[path], params: {} };
+  // Try param match
+  for (const route of Object.keys(routes)) {
+    if (!route.includes(':')) continue;
+    const r = route.split('/').filter(Boolean);
+    const p = path.split('/').filter(Boolean);
+    if (r.length !== p.length) continue;
+    const params = {};
+    let match = true;
+    for (let i = 0; i < r.length; i++) {
+      if (r[i].startsWith(':')) params[r[i].slice(1)] = decodeURIComponent(p[i]);
+      else if (r[i] !== p[i]) { match = false; break; }
+    }
+    if (match) return { handler: routes[route], params };
+  }
+  return { handler: render404, params: {} };
+}
+
+function setActiveNav() {
+  const hash = location.hash.replace(/^#/, '') || '/';
+  document.querySelectorAll('[data-nav]').forEach(el => {
+    const key = el.dataset.nav;
+    el.classList.toggle('active', hash.startsWith('/' + key));
+  });
+}
+
+function navigate() {
+  const { handler, params } = matchRoute(location.hash);
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+  handler(app, params);
+  setActiveNav();
+  window.scrollTo(0, 0);
+}
+
+window.addEventListener('hashchange', navigate);
+window.addEventListener('DOMContentLoaded', () => {
+  if (!location.hash) location.hash = '#/';
+  else navigate();
+});
+
+// ============================================================================
+// HELPERS
+// ============================================================================
+function speciesById(id) { return SPECIES.find(s => s.id === id); }
+function speciesShortName(id) {
+  const s = speciesById(id);
+  if (!s) return id;
+  return s.cn;
+}
+function speciesItalic(id) {
+  const s = speciesById(id);
+  if (!s) return id;
+  return `<em>${s.sci}</em>`;
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]); }
+function fmtNum(n) { return n.toLocaleString('en-US'); }
+
+// ============================================================================
+// PAGE: HOME
+// ============================================================================
+function renderHome(app) {
+  const totalGenes = SPECIES.reduce((a, s) => a + s.genes, 0);
+  const totalGermplasm = SPECIES.reduce((a, s) => a + s.germplasms, 0);
+  const totalAssemblies = SPECIES.reduce((a, s) => a + s.assemblies, 0);
+  const totalTranscriptomes = SPECIES.reduce((a, s) => a + s.transcriptomes, 0);
+
+  app.innerHTML = `
+    <!-- HERO -->
+    <section class="relative overflow-hidden">
+      <div class="hero-leaf" style="top: -40px; right: -80px; transform: rotate(15deg);">
+        <svg width="380" height="380" viewBox="0 0 200 200" fill="none">
+          <path d="M100 10 C 60 30, 40 70, 30 110 C 50 150, 90 180, 100 195 C 110 180, 150 150, 170 110 C 160 70, 140 30, 100 10 Z" stroke="#2C4A2C" stroke-width="1.5" fill="none"/>
+          <path d="M100 10 L 100 195" stroke="#2C4A2C" stroke-width="1.5"/>
+          <path d="M100 30 Q 70 50, 50 80" stroke="#2C4A2C" stroke-width="1" fill="none"/>
+          <path d="M100 30 Q 130 50, 150 80" stroke="#2C4A2C" stroke-width="1" fill="none"/>
+          <path d="M100 60 Q 75 80, 55 110" stroke="#2C4A2C" stroke-width="1" fill="none"/>
+          <path d="M100 60 Q 125 80, 145 110" stroke="#2C4A2C" stroke-width="1" fill="none"/>
+          <path d="M100 100 Q 80 120, 65 145" stroke="#2C4A2C" stroke-width="1" fill="none"/>
+          <path d="M100 100 Q 120 120, 135 145" stroke="#2C4A2C" stroke-width="1" fill="none"/>
+        </svg>
+      </div>
+
+      <div class="max-w-7xl mx-auto px-6 pt-16 pb-12 relative">
+        <div class="flex items-center gap-2 text-xs tracking-widest uppercase text-amber-700 fade-up fade-up-1">
+          <span class="w-8 h-px bg-amber-500"></span>
+          <span>Open · Curated · Comparative</span>
+        </div>
+        <h1 class="font-display font-700 text-6xl md:text-7xl leading-[0.95] tracking-tight mt-4 max-w-3xl fade-up fade-up-2">
+          产胶植物的<br>
+          <span class="italic font-400" style="color: var(--accent);">综合数据资源</span>
+        </h1>
+        <p class="mt-6 text-lg text-ink-soft max-w-2xl fade-up fade-up-3">
+          一个面向天然橡胶生物学研究的整合平台。整合<em class="font-display">Hevea brasiliensis</em>、<em class="font-display">Taraxacum kok-saghyz</em>、<em class="font-display">Parthenium argentatum</em>、<em class="font-display">Eucommia ulmoides</em>等主要产胶植物的基因组、转录组、蛋白组、种质与文献资源。
+        </p>
+
+        <!-- SEARCH -->
+        <div class="mt-8 max-w-2xl fade-up fade-up-4">
+          <div class="card flex items-center gap-3 p-2 pl-4">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-ink-soft">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input id="hero-search" type="text" placeholder="搜索基因 ID / 符号 / 关键词，例如 HbREF1, CPT, 橡胶延伸"
+              class="flex-1 bg-transparent outline-none text-base py-2"/>
+            <button onclick="doHeroSearch()" class="btn-primary">搜索 Search</button>
+          </div>
+          <div class="flex items-center gap-3 mt-3 text-xs text-ink-soft">
+            <span>试试 →</span>
+            ${['HbREF1', 'CPT', 'rubber biosynthesis', 'SRPP family', 'TkCPT1'].map(q =>
+              `<button onclick="quickSearch('${q}')" class="hover:text-forest-700 underline decoration-dotted">${q}</button>`
+            ).join('')}
+          </div>
+        </div>
+
+        <!-- STATS -->
+        <div class="mt-12 grid grid-cols-2 md:grid-cols-5 gap-px bg-cream-300 border border-cream-300 rounded">
+          ${[
+            ['物种 Species', SPECIES.length, '主要产胶植物'],
+            ['基因 Genes', fmtNum(totalGenes), '注释模型'],
+            ['基因组组装', totalAssemblies, 'Genome assemblies'],
+            ['转录组', totalTranscriptomes, 'RNA-seq libraries'],
+            ['种质 Germplasm', fmtNum(totalGermplasm), 'Accessions / clones'],
+          ].map(([label, val, sub]) => `
+            <div class="bg-cream-50 p-5">
+              <div class="font-display font-700 text-3xl">${val}</div>
+              <div class="text-sm font-medium mt-1">${label}</div>
+              <div class="text-xs text-ink-soft mt-0.5">${sub}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </section>
+
+    <!-- SPECIES PREVIEW -->
+    <section class="max-w-7xl mx-auto px-6 mt-20">
+      <div class="flex items-end justify-between mb-6">
+        <div>
+          <div class="text-xs tracking-widest uppercase text-amber-700 mb-2">01 / Browse by species</div>
+          <h2 class="font-display font-600 text-3xl">浏览物种</h2>
+        </div>
+        <a href="#/species" class="text-sm font-medium link-u">所有物种 →</a>
+      </div>
+      <div class="grid md:grid-cols-3 gap-5">
+        ${SPECIES.filter(s => s.primary).map(s => `
+          <a href="#/species/${s.id}" class="card card-hover p-6 paper-grain block">
+            <div class="flex items-start justify-between">
+              <div class="text-4xl">${s.image}</div>
+              <span class="chip chip-cream">${s.cnFamily}</span>
+            </div>
+            <div class="mt-4">
+              <div class="font-display font-700 text-xl leading-tight">${s.cn}</div>
+              <div class="text-sm italic text-ink-soft mt-0.5">${s.sci}</div>
+            </div>
+            <p class="text-sm text-ink-soft mt-3 line-clamp-3">${s.description}</p>
+            <div class="dotted my-4"></div>
+            <div class="grid grid-cols-3 gap-2 text-xs">
+              <div><div class="font-display font-700 text-base">${s.assemblies}</div><div class="text-ink-soft">组装</div></div>
+              <div><div class="font-display font-700 text-base">${fmtNum(s.genes)}</div><div class="text-ink-soft">基因</div></div>
+              <div><div class="font-display font-700 text-base">${s.transcriptomes}</div><div class="text-ink-soft">转录组</div></div>
+            </div>
+          </a>
+        `).join('')}
+      </div>
+    </section>
+
+    <!-- TOOLS PREVIEW -->
+    <section class="max-w-7xl mx-auto px-6 mt-20">
+      <div class="grid md:grid-cols-2 gap-8">
+        <div>
+          <div class="text-xs tracking-widest uppercase text-amber-700 mb-2">02 / Tools</div>
+          <h2 class="font-display font-600 text-3xl mb-6">分析工具</h2>
+          <div class="space-y-3">
+            ${[
+              ['blast', 'BLAST 序列比对', '在所有产胶植物基因组与蛋白集中搜索同源序列。', '🧬'],
+              ['browser', '基因组浏览器', 'JBrowse 2 驱动，跨物种切换、加载自定义 BAM/BigWig 轨道。', '🔬'],
+              ['pathway', '橡胶通路图谱', '交互式 MVA + MEP + 橡胶合成五步骤映射，跨物种基因列表。', '🌿'],
+              ['families', '基因家族浏览器', 'CPT/CPTL、REF/SRPP、HMGR 等家族跨物种比较视图。', '🌳'],
+            ].map(([id, title, desc, icon]) => `
+              <a href="#/${id}" class="card card-hover p-5 flex items-start gap-4 block">
+                <div class="text-2xl">${icon}</div>
+                <div class="flex-1">
+                  <div class="font-semibold">${title}</div>
+                  <div class="text-sm text-ink-soft mt-1">${desc}</div>
+                </div>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-1 text-ink-faint"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+              </a>
+            `).join('')}
+          </div>
+        </div>
+
+        <div>
+          <div class="text-xs tracking-widest uppercase text-amber-700 mb-2">03 / Data</div>
+          <h2 class="font-display font-600 text-3xl mb-6">最新数据</h2>
+          <div class="card divide-y divide-cream-300">
+            ${DATASETS.slice(0, 5).map(d => `
+              <a href="#/datasets" class="block p-4 hover:bg-cream-100 transition-colors">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <div class="flex items-center gap-2 mb-1.5">
+                      <span class="chip chip-amber">${d.type}</span>
+                      <span class="text-xs text-ink-faint">${d.id}</span>
+                    </div>
+                    <div class="text-sm font-medium leading-snug">${d.title}</div>
+                    <div class="text-xs text-ink-soft mt-1.5">
+                      ${d.species === 'multi' ? 'Multi-species' : `<em class="font-display">${speciesById(d.species)?.sci || ''}</em>`}
+                       · ${d.samples} 样本 · ${d.year}
+                    </div>
+                  </div>
+                  <div class="text-xs text-ink-faint whitespace-nowrap">${d.size}</div>
+                </div>
+              </a>
+            `).join('')}
+          </div>
+          <a href="#/datasets" class="text-sm font-medium link-u mt-4 inline-block">所有组学数据 →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- LITERATURE PREVIEW -->
+    <section class="max-w-7xl mx-auto px-6 mt-20">
+      <div class="flex items-end justify-between mb-6">
+        <div>
+          <div class="text-xs tracking-widest uppercase text-amber-700 mb-2">04 / Literature</div>
+          <h2 class="font-display font-600 text-3xl">最新文献</h2>
+        </div>
+        <a href="#/literature" class="text-sm font-medium link-u">所有文献 →</a>
+      </div>
+      <div class="grid md:grid-cols-2 gap-4">
+        ${PUBLICATIONS.slice(0, 4).map(p => `
+          <div class="card p-5">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="chip chip-green">${p.tag}</span>
+              <span class="text-xs text-ink-soft">${p.year} · ${p.journal}</span>
+            </div>
+            <div class="font-medium leading-snug">${p.title}</div>
+            <div class="text-xs text-ink-soft mt-2">${p.authors}</div>
+            <div class="text-xs font-mono text-ink-faint mt-1">DOI: ${p.doi}</div>
+          </div>
+        `).join('')}
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="max-w-7xl mx-auto px-6 mt-24">
+      <div class="card p-10 paper-grain text-center" style="background: linear-gradient(180deg, #FEFBF4 0%, #F8F4EB 100%);">
+        <div class="font-display font-700 text-3xl">把你的数据加入 RubberDB</div>
+        <p class="mt-3 text-ink-soft max-w-xl mx-auto">无论是新发表的基因组、转录组、表型还是种质资源，都可以通过提交流程纳入数据库，与社区共享。</p>
+        <div class="mt-6 flex items-center justify-center gap-3">
+          <a href="#/upload" class="btn-accent">提交数据 Submit data</a>
+          <a href="#/about" class="btn-secondary">了解更多 Learn more</a>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+window.doHeroSearch = function() {
+  const v = document.getElementById('hero-search').value.trim();
+  if (v) location.hash = '#/search?q=' + encodeURIComponent(v);
+};
+window.quickSearch = function(q) {
+  location.hash = '#/search?q=' + encodeURIComponent(q);
+};
+
+// ============================================================================
+// Other pages will be added below
+// ============================================================================
+
+// ============================================================================
+// PAGE: SPECIES LIST
+// ============================================================================
+function renderSpeciesList(app) {
+  app.innerHTML = `
+    <section class="max-w-7xl mx-auto px-6 pt-12 pb-8">
+      <div class="text-xs tracking-widest uppercase text-amber-700 mb-2">Species directory</div>
+      <h1 class="font-display font-700 text-5xl tracking-tight">产胶植物物种库</h1>
+      <p class="mt-3 text-ink-soft max-w-2xl">收录已知能合成天然橡胶（顺式或反式 1,4-聚异戊二烯）的代表性植物物种。每个物种页面整合基因组、转录组、变异、种质和文献资源。</p>
+
+      <div class="mt-8 flex items-center gap-4 flex-wrap">
+        <div class="card flex items-center gap-2 px-3 py-2">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="species-filter" placeholder="筛选物种..." oninput="filterSpecies()" class="bg-transparent outline-none w-64 text-sm">
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="text-ink-soft">家族:</span>
+          ${[...new Set(SPECIES.map(s => s.cnFamily))].map(f =>
+            `<button class="chip chip-cream hover:bg-leaf-pale" onclick="filterFamily('${f}')">${f}</button>`
+          ).join('')}
+          <button class="chip chip-cream hover:bg-leaf-pale" onclick="filterFamily('')">全部</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="max-w-7xl mx-auto px-6">
+      <div id="species-grid" class="grid lg:grid-cols-2 gap-6">
+        ${SPECIES.map(s => speciesCardLarge(s)).join('')}
+      </div>
+    </section>
+  `;
+}
+
+function speciesCardLarge(s) {
+  return `
+    <a href="#/species/${s.id}" data-species data-name="${s.cn} ${s.sci} ${s.en}" data-family="${s.cnFamily}" class="card card-hover paper-grain block overflow-hidden">
+      <div class="flex">
+        <div class="w-2" style="background: ${s.color}"></div>
+        <div class="flex-1 p-6">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <span class="text-3xl">${s.image}</span>
+                ${s.primary ? '<span class="chip chip-amber">主要 Primary</span>' : '<span class="chip chip-cream">次要 Secondary</span>'}
+                <span class="chip chip-cream">${s.cnFamily}</span>
+              </div>
+              <h3 class="font-display font-700 text-2xl leading-tight">${s.cn}</h3>
+              <div class="text-sm italic text-ink-soft mt-1">${s.sci} · ${s.en}</div>
+            </div>
+          </div>
+
+          <p class="text-sm text-ink-soft mt-4">${s.description}</p>
+
+          <div class="dotted my-4"></div>
+
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+            <div><div class="text-ink-soft">基因组</div><div class="font-display font-700 text-base mt-0.5">${s.genomeSize}</div></div>
+            <div><div class="text-ink-soft">染色体数</div><div class="font-display font-700 text-base mt-0.5">${s.chr}</div></div>
+            <div><div class="text-ink-soft">基因数</div><div class="font-display font-700 text-base mt-0.5">${fmtNum(s.genes)}</div></div>
+            <div><div class="text-ink-soft">种质</div><div class="font-display font-700 text-base mt-0.5">${fmtNum(s.germplasms)}</div></div>
+          </div>
+
+          <div class="mt-4 flex items-center gap-2 flex-wrap">
+            <span class="text-xs text-ink-soft">关键基因:</span>
+            ${s.landmarkGenes.slice(0, 4).map(g => `<code class="text-xs font-mono px-1.5 py-0.5 bg-cream-100 rounded border border-cream-300">${g}</code>`).join('')}
+          </div>
+        </div>
+      </div>
+    </a>
+  `;
+}
+
+window.filterSpecies = function() {
+  const v = document.getElementById('species-filter').value.toLowerCase();
+  document.querySelectorAll('[data-species]').forEach(el => {
+    const match = el.dataset.name.toLowerCase().includes(v);
+    el.style.display = match ? '' : 'none';
+  });
+};
+window.filterFamily = function(f) {
+  document.querySelectorAll('[data-species]').forEach(el => {
+    el.style.display = (!f || el.dataset.family === f) ? '' : 'none';
+  });
+};
+// ============================================================================
+// PAGE: SPECIES DETAIL
+// ============================================================================
+function renderSpeciesDetail(app, params) {
+  const s = speciesById(params.id);
+  if (!s) { render404(app); return; }
+  const tab = (location.hash.split('?')[1] || '').replace('tab=', '') || 'overview';
+
+  const speciesGenes = FEATURED_GENES.filter(g => g.species === s.id);
+  const speciesPubs = PUBLICATIONS.filter(p => p.species === s.id || p.species === 'multi');
+  const speciesDatasets = DATASETS.filter(d => d.species === s.id || d.species === 'multi');
+
+  app.innerHTML = `
+    <!-- HERO -->
+    <section class="relative" style="background: linear-gradient(180deg, ${s.color}10 0%, transparent 100%); border-bottom: 1px solid var(--border);">
+      <div class="max-w-7xl mx-auto px-6 pt-10 pb-8">
+        <div class="text-xs text-ink-soft mb-3">
+          <a href="#/" class="hover:text-forest-700">首页</a>
+          <span class="mx-2">/</span>
+          <a href="#/species" class="hover:text-forest-700">物种</a>
+          <span class="mx-2">/</span>
+          <span>${s.cn}</span>
+        </div>
+        <div class="flex items-start gap-6 flex-wrap">
+          <div class="text-7xl">${s.image}</div>
+          <div class="flex-1">
+            <div class="flex items-center gap-2 mb-2">
+              ${s.primary ? '<span class="chip chip-amber">主要产胶植物</span>' : '<span class="chip chip-cream">次要产胶植物</span>'}
+              <span class="chip chip-green">${s.cnFamily} ${s.family}</span>
+            </div>
+            <h1 class="font-display font-700 text-5xl tracking-tight">${s.cn}</h1>
+            <div class="text-xl italic text-ink-soft mt-2 font-display">${s.sci}</div>
+            <p class="mt-4 text-ink-soft max-w-3xl">${s.description}</p>
+          </div>
+          <div class="card p-4 w-full md:w-72">
+            <div class="text-xs uppercase tracking-widest text-ink-soft">Quick facts</div>
+            <div class="mt-2 space-y-1.5 text-sm">
+              <div class="flex justify-between"><span class="text-ink-soft">习性</span><span class="font-medium text-right text-xs">${s.lifestyle.split(' · ')[0]}</span></div>
+              <div class="flex justify-between"><span class="text-ink-soft">基因组</span><span class="font-medium font-mono">${s.genomeSize}</span></div>
+              <div class="flex justify-between"><span class="text-ink-soft">染色体</span><span class="font-medium font-mono">${s.chr}</span></div>
+              <div class="flex justify-between"><span class="text-ink-soft">橡胶</span><span class="font-medium text-right text-xs">${s.rubberQ}</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats strip -->
+        <div class="mt-8 grid grid-cols-2 md:grid-cols-5 gap-px bg-cream-300 border border-cream-300 rounded">
+          ${[
+            ['Assemblies', s.assemblies, '基因组组装'],
+            ['Genes', fmtNum(s.genes), '注释基因'],
+            ['Transcriptomes', s.transcriptomes, 'RNA-seq 数据集'],
+            ['Germplasm', fmtNum(s.germplasms), '种质资源'],
+            ['Publications', speciesPubs.length, '相关文献'],
+          ].map(([l, v, sub]) => `
+            <div class="bg-cream-50 p-4">
+              <div class="font-display font-700 text-2xl">${v}</div>
+              <div class="text-xs font-medium mt-0.5">${l}</div>
+              <div class="text-[10px] text-ink-soft">${sub}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </section>
+
+    <!-- TABS -->
+    <section class="border-b border-cream-300 bg-cream-50 sticky top-[60px] z-30">
+      <div class="max-w-7xl mx-auto px-6 flex items-center gap-1 overflow-x-auto">
+        ${[
+          ['overview', '概览 Overview'],
+          ['genome', '基因组 Genome'],
+          ['genes', '基因 Genes'],
+          ['transcriptome', '转录组 Transcriptome'],
+          ['variation', '变异 Variation'],
+          ['germplasm', '种质 Germplasm'],
+          ['literature', '文献 Literature'],
+          ['downloads', '下载 Downloads'],
+        ].map(([k, label]) => `
+          <a href="#/species/${s.id}?tab=${k}" class="tab ${tab === k ? 'active' : ''}">${label}</a>
+        `).join('')}
+      </div>
+    </section>
+
+    <section class="max-w-7xl mx-auto px-6 py-10" id="species-tab-content"></section>
+  `;
+
+  const tc = document.getElementById('species-tab-content');
+  if (tab === 'overview') renderSpeciesOverview(tc, s, speciesGenes, speciesPubs, speciesDatasets);
+  else if (tab === 'genome') renderSpeciesGenome(tc, s);
+  else if (tab === 'genes') renderSpeciesGenes(tc, s, speciesGenes);
+  else if (tab === 'transcriptome') renderSpeciesTranscriptome(tc, s, speciesDatasets);
+  else if (tab === 'variation') renderSpeciesVariation(tc, s);
+  else if (tab === 'germplasm') renderSpeciesGermplasm(tc, s);
+  else if (tab === 'literature') renderSpeciesLiterature(tc, s, speciesPubs);
+  else if (tab === 'downloads') renderSpeciesDownloads(tc, s);
+}
+
+function renderSpeciesOverview(el, s, genes, pubs, datasets) {
+  el.innerHTML = `
+    <div class="grid lg:grid-cols-3 gap-8">
+      <div class="lg:col-span-2 space-y-8">
+        <div>
+          <h2 class="font-display font-600 text-2xl mb-4">关于 ${s.cn}</h2>
+          <p class="text-ink-soft leading-relaxed">${s.description}</p>
+        </div>
+
+        <div>
+          <h3 class="font-display font-600 text-xl mb-3">关键基因 Landmark genes</h3>
+          <div class="card divide-y divide-cream-300">
+            ${genes.slice(0, 5).map(g => `
+              <a href="#/gene/${g.id}" class="block p-4 hover:bg-cream-100 transition-colors">
+                <div class="flex items-start justify-between gap-4">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <code class="font-mono font-semibold">${g.symbol}</code>
+                      <span class="chip chip-green">${g.family}</span>
+                    </div>
+                    <div class="text-sm font-medium mt-1">${g.name}</div>
+                    <div class="text-xs text-ink-soft mt-1">${g.descCN}</div>
+                  </div>
+                  <div class="text-xs font-mono text-ink-faint whitespace-nowrap">${g.id}</div>
+                </div>
+              </a>
+            `).join('')}
+          </div>
+        </div>
+
+        <div>
+          <h3 class="font-display font-600 text-xl mb-3">最新文献</h3>
+          <div class="space-y-3">
+            ${pubs.slice(0, 3).map(p => `
+              <div class="card p-4">
+                <div class="flex items-center gap-2 mb-1.5">
+                  <span class="chip chip-green">${p.tag}</span>
+                  <span class="text-xs text-ink-soft">${p.year} · ${p.journal}</span>
+                </div>
+                <div class="font-medium text-sm">${p.title}</div>
+                <div class="text-xs text-ink-soft mt-1">${p.authors}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-6">
+        <div class="card p-5">
+          <h3 class="font-semibold mb-3">外部资源 External</h3>
+          <div class="space-y-2 text-sm">
+            <a class="flex items-center justify-between text-ink-soft hover:text-forest-700" href="#" onclick="event.preventDefault()">NCBI Taxonomy <span>↗</span></a>
+            <a class="flex items-center justify-between text-ink-soft hover:text-forest-700" href="#" onclick="event.preventDefault()">Ensembl Plants <span>↗</span></a>
+            <a class="flex items-center justify-between text-ink-soft hover:text-forest-700" href="#" onclick="event.preventDefault()">Phytozome <span>↗</span></a>
+            <a class="flex items-center justify-between text-ink-soft hover:text-forest-700" href="#" onclick="event.preventDefault()">Wikipedia <span>↗</span></a>
+          </div>
+        </div>
+
+        <div class="card p-5">
+          <h3 class="font-semibold mb-3">如何引用</h3>
+          <div class="text-xs text-ink-soft mb-2">引用本物种页面的数据时请使用：</div>
+          <div class="bg-cream-100 border border-cream-300 rounded p-3 text-xs font-mono leading-relaxed">
+            RubberDB Consortium (2026). ${s.cn} (${s.sci}) page.
+            RubberDB v0.1. https://rubberdb.org/species/${s.id}
+          </div>
+          <button class="btn-secondary text-xs mt-3 w-full justify-center">复制引用</button>
+        </div>
+
+        <div class="card p-5">
+          <h3 class="font-semibold mb-3">快速操作</h3>
+          <div class="space-y-2">
+            <a href="#/blast" class="btn-secondary text-sm w-full justify-center">在该物种中 BLAST</a>
+            <a href="#/browser" class="btn-secondary text-sm w-full justify-center">基因组浏览器</a>
+            <a href="#/species/${s.id}?tab=downloads" class="btn-secondary text-sm w-full justify-center">下载数据</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSpeciesGenome(el, s) {
+  el.innerHTML = `
+    <div class="grid lg:grid-cols-3 gap-8">
+      <div class="lg:col-span-2">
+        <h2 class="font-display font-600 text-2xl mb-4">基因组组装 Genome assemblies</h2>
+        <table class="tbl card overflow-hidden">
+          <thead><tr><th>版本</th><th>染色体级</th><th>大小</th><th>N50</th><th>BUSCO</th><th>来源</th><th>动作</th></tr></thead>
+          <tbody>
+            ${Array.from({length: s.assemblies}, (_, i) => {
+              const v = `v${s.assemblies - i}.0`;
+              return `<tr>
+                <td><code class="font-mono font-semibold">${s.id.split('_')[0]}_${v}</code></td>
+                <td>${i === 0 ? '<span class="chip chip-green">是</span>' : '<span class="chip chip-cream">Scaffold</span>'}</td>
+                <td>${s.genomeSize}</td>
+                <td class="font-mono text-xs">${i === 0 ? '24.7 Mb' : '8.2 Mb'}</td>
+                <td class="font-mono text-xs">${i === 0 ? '97.4%' : '94.1%'}</td>
+                <td class="text-xs">${i === 0 ? '本数据库 curated' : 'NCBI'}</td>
+                <td><a href="#/species/${s.id}?tab=downloads" class="text-xs link-u">FASTA · GFF3</a></td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+
+        <h3 class="font-display font-600 text-xl mt-8 mb-3">基因注释 Annotation</h3>
+        <div class="card p-5">
+          <div class="grid grid-cols-3 gap-4 text-sm">
+            <div><div class="text-ink-soft text-xs">基因模型</div><div class="font-display font-700 text-2xl">${fmtNum(s.genes)}</div></div>
+            <div><div class="text-ink-soft text-xs">蛋白编码</div><div class="font-display font-700 text-2xl">${fmtNum(Math.floor(s.genes * 0.92))}</div></div>
+            <div><div class="text-ink-soft text-xs">非编码 RNA</div><div class="font-display font-700 text-2xl">${fmtNum(Math.floor(s.genes * 0.08))}</div></div>
+            <div><div class="text-ink-soft text-xs">GO 注释覆盖</div><div class="font-display font-700 text-2xl">87.2%</div></div>
+            <div><div class="text-ink-soft text-xs">KEGG 注释</div><div class="font-display font-700 text-2xl">73.8%</div></div>
+            <div><div class="text-ink-soft text-xs">Pfam 命中</div><div class="font-display font-700 text-2xl">91.5%</div></div>
+          </div>
+        </div>
+
+        <h3 class="font-display font-600 text-xl mt-8 mb-3">基因组浏览器</h3>
+        <div class="card p-4 bg-cream-100 text-center">
+          <div class="text-sm text-ink-soft mb-3">JBrowse 2 嵌入区，查看基因结构、表达轨道、变异、共线性</div>
+          <div class="bg-cream-50 border border-cream-300 rounded h-40 flex items-center justify-center text-ink-faint text-sm">
+            🧬 [JBrowse 2 iframe — 基因组坐标尺 + 注释轨道 + RNA-seq 覆盖]
+          </div>
+          <a href="#/browser" class="btn-primary mt-3">打开浏览器</a>
+        </div>
+      </div>
+
+      <div>
+        <div class="card p-5 sticky top-32">
+          <h3 class="font-semibold mb-3">基因组下载</h3>
+          <div class="space-y-2 text-sm">
+            <a class="flex items-center justify-between p-2 hover:bg-cream-100 rounded" href="#"><span>Genome FASTA</span><span class="text-xs text-ink-faint">${s.genomeSize}</span></a>
+            <a class="flex items-center justify-between p-2 hover:bg-cream-100 rounded" href="#"><span>Annotation GFF3</span><span class="text-xs text-ink-faint">42 MB</span></a>
+            <a class="flex items-center justify-between p-2 hover:bg-cream-100 rounded" href="#"><span>CDS FASTA</span><span class="text-xs text-ink-faint">38 MB</span></a>
+            <a class="flex items-center justify-between p-2 hover:bg-cream-100 rounded" href="#"><span>Protein FASTA</span><span class="text-xs text-ink-faint">12 MB</span></a>
+            <a class="flex items-center justify-between p-2 hover:bg-cream-100 rounded" href="#"><span>Repeats GFF3</span><span class="text-xs text-ink-faint">28 MB</span></a>
+            <a class="flex items-center justify-between p-2 hover:bg-cream-100 rounded" href="#"><span>OrthoMCL groups</span><span class="text-xs text-ink-faint">3 MB</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSpeciesGenes(el, s, genes) {
+  el.innerHTML = `
+    <h2 class="font-display font-600 text-2xl mb-4">基因目录 Gene catalog</h2>
+    <div class="flex items-center gap-3 mb-4 flex-wrap">
+      <div class="card flex items-center gap-2 px-3 py-2 flex-1 min-w-[280px]">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input placeholder="搜索基因 ID / 符号 / 功能..." class="bg-transparent outline-none text-sm flex-1">
+      </div>
+      <select class="card px-3 py-2 text-sm">
+        <option>所有家族</option>
+        <option>CPT/CPTL</option>
+        <option>REF/SRPP</option>
+        <option>HMGR</option>
+        <option>FPS</option>
+      </select>
+      <select class="card px-3 py-2 text-sm">
+        <option>所有染色体</option><option>Chr01</option><option>Chr02</option>
+      </select>
+    </div>
+
+    <table class="tbl card overflow-hidden">
+      <thead><tr>
+        <th>Gene ID</th><th>Symbol</th><th>Name</th><th>Family</th><th>Location</th><th>Length</th>
+      </tr></thead>
+      <tbody>
+        ${genes.map(g => `
+          <tr class="cursor-pointer" onclick="location.hash='#/gene/${g.id}'">
+            <td><code class="font-mono text-xs">${g.id}</code></td>
+            <td><code class="font-mono font-semibold text-sm">${g.symbol}</code></td>
+            <td class="text-sm">${g.name}</td>
+            <td><span class="chip chip-green">${g.family}</span></td>
+            <td class="text-xs font-mono">${g.chr}:${fmtNum(g.start)}-${fmtNum(g.end)} (${g.strand})</td>
+            <td class="text-xs">${g.length} aa</td>
+          </tr>
+        `).join('')}
+        ${Array.from({length: 8}, (_, i) => {
+          const fakeId = `${s.id.split('_')[0].toUpperCase().slice(0,3)}_${String(20000 + i*731).padStart(6,'0')}`;
+          const families = ['MEP', 'MVA', 'TF', 'Other', 'Defense'];
+          const fam = families[i % families.length];
+          return `<tr class="cursor-pointer" onclick="location.hash='#/gene/${fakeId}'">
+            <td><code class="font-mono text-xs">${fakeId}</code></td>
+            <td><code class="font-mono font-semibold text-sm text-ink-soft">—</code></td>
+            <td class="text-sm text-ink-soft">Uncharacterized protein</td>
+            <td><span class="chip chip-cream">${fam}</span></td>
+            <td class="text-xs font-mono">Chr${String(i+1).padStart(2,'0')}:${fmtNum(1000000 + i*87341)}-${fmtNum(1005000 + i*87341)}</td>
+            <td class="text-xs">${280 + i*23} aa</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+    <div class="mt-4 flex items-center justify-between text-sm">
+      <div class="text-ink-soft">显示 ${genes.length + 8} / ${fmtNum(s.genes)} 个基因</div>
+      <div class="flex items-center gap-2">
+        <button class="btn-secondary text-xs">‹ 上一页</button>
+        <button class="btn-secondary text-xs">下一页 ›</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderSpeciesTranscriptome(el, s, datasets) {
+  el.innerHTML = `
+    <h2 class="font-display font-600 text-2xl mb-4">转录组数据 Transcriptome</h2>
+    <p class="text-ink-soft mb-6">RNA-seq、scRNA-seq、ATAC-seq 等表达与表观遗传数据，可在 RubberDB 内浏览或链接到原始数据库。</p>
+
+    <div class="grid md:grid-cols-3 gap-4 mb-8">
+      <div class="card p-5"><div class="text-xs uppercase text-ink-soft tracking-widest">数据集</div><div class="font-display font-700 text-3xl mt-1">${s.transcriptomes}</div></div>
+      <div class="card p-5"><div class="text-xs uppercase text-ink-soft tracking-widest">总样本</div><div class="font-display font-700 text-3xl mt-1">${s.transcriptomes * 8}</div></div>
+      <div class="card p-5"><div class="text-xs uppercase text-ink-soft tracking-widest">组织覆盖</div><div class="font-display font-700 text-3xl mt-1">12</div><div class="text-xs text-ink-soft mt-1">叶 · 茎 · 根 · 韧皮部 · 乳管 · 花 · 果 · 种子...</div></div>
+    </div>
+
+    <h3 class="font-display font-600 text-xl mb-3">表达图谱预览 Expression atlas</h3>
+    <div class="card p-5">
+      <div class="text-xs text-ink-soft mb-3">基因 HbREF1 在不同组织的相对表达量（FPKM heatmap mock）</div>
+      ${renderExprHeatmap()}
+    </div>
+
+    <h3 class="font-display font-600 text-xl mt-8 mb-3">数据集列表</h3>
+    <div class="card divide-y divide-cream-300">
+      ${datasets.slice(0, 5).map(d => `
+        <div class="p-4 flex items-start justify-between gap-4 hover:bg-cream-100">
+          <div class="flex-1">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="chip chip-amber">${d.type}</span>
+              <code class="text-xs font-mono">${d.id}</code>
+            </div>
+            <div class="text-sm font-medium">${d.title}</div>
+            <div class="text-xs text-ink-soft mt-1">${d.samples} 样本 · ${d.year} · ${d.source}</div>
+          </div>
+          <div class="flex flex-col gap-1 text-xs">
+            <a href="${d.external}" target="_blank" class="link-u">原始数据 ↗</a>
+            <a href="#/datasets" class="link-u">RubberDB 镜像 →</a>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderExprHeatmap() {
+  const tissues = ['叶 Leaf', '茎 Stem', '根 Root', '韧皮部 Phloem', '乳管 Laticifer', '花 Flower', '果 Fruit', '种子 Seed'];
+  const values = [12, 28, 8, 245, 1820, 5, 18, 3]; // mock - laticifer-high
+  const max = Math.max(...values);
+  return `
+    <div class="space-y-1.5">
+      ${tissues.map((t, i) => {
+        const intensity = values[i] / max;
+        const color = `rgba(199, 127, 44, ${0.15 + intensity * 0.85})`;
+        return `
+          <div class="flex items-center gap-3">
+            <div class="w-32 text-xs text-right">${t}</div>
+            <div class="flex-1 h-6 rounded relative" style="background: ${color}">
+              <span class="absolute inset-0 flex items-center justify-end pr-2 text-xs font-mono ${intensity > 0.5 ? 'text-white' : 'text-ink'}">${values[i]}</span>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+    <div class="text-xs text-ink-faint mt-3">FPKM (mock 数据). 真实平台将使用 ECharts/Plotly 渲染。</div>
+  `;
+}
+
+function renderSpeciesVariation(el, s) {
+  el.innerHTML = `
+    <h2 class="font-display font-600 text-2xl mb-4">变异资源 Variation</h2>
+    <div class="grid md:grid-cols-4 gap-4 mb-8">
+      <div class="card p-5"><div class="text-xs uppercase text-ink-soft tracking-widest">SNPs</div><div class="font-display font-700 text-3xl mt-1">${fmtNum(Math.floor(s.genes * 280))}</div></div>
+      <div class="card p-5"><div class="text-xs uppercase text-ink-soft tracking-widest">InDels</div><div class="font-display font-700 text-3xl mt-1">${fmtNum(Math.floor(s.genes * 38))}</div></div>
+      <div class="card p-5"><div class="text-xs uppercase text-ink-soft tracking-widest">SVs</div><div class="font-display font-700 text-3xl mt-1">${fmtNum(Math.floor(s.genes * 1.4))}</div></div>
+      <div class="card p-5"><div class="text-xs uppercase text-ink-soft tracking-widest">Sample 数</div><div class="font-display font-700 text-3xl mt-1">96</div></div>
+    </div>
+
+    <div class="card p-6">
+      <h3 class="font-display font-600 text-xl mb-3">GWAS / 选择信号扫描</h3>
+      <p class="text-ink-soft text-sm mb-4">已收录 GWAS 研究：橡胶产量、胶乳干含量、抗 SALB、生长速率等。</p>
+      <div class="bg-cream-100 border border-cream-300 rounded h-48 flex items-center justify-center text-ink-faint text-sm">
+        📊 [Manhattan plot 占位 — 真实将用 D3/Plotly 实现，染色体x轴 / -log10(P)y轴]
+      </div>
+    </div>
+
+    <div class="mt-6 card p-6">
+      <h3 class="font-display font-600 text-xl mb-3">VCF 下载 Pre-computed</h3>
+      <div class="space-y-2 text-sm">
+        <div class="flex items-center justify-between p-2 hover:bg-cream-100 rounded">
+          <span>SNPs · 96 wild germplasm panel · v3.1</span>
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-ink-faint">12.4 GB</span>
+            <a href="#" class="link-u text-xs">下载 VCF.gz</a>
+            <a href="#" class="link-u text-xs">下载 TBI</a>
+          </div>
+        </div>
+        <div class="flex items-center justify-between p-2 hover:bg-cream-100 rounded">
+          <span>SVs · LR-WGS panel · 24 samples</span>
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-ink-faint">2.8 GB</span>
+            <a href="#" class="link-u text-xs">下载 VCF.gz</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSpeciesGermplasm(el, s) {
+  if (s.id !== 'hevea_brasiliensis') {
+    el.innerHTML = `
+      <h2 class="font-display font-600 text-2xl mb-4">种质资源 Germplasm</h2>
+      <p class="text-ink-soft">该物种共收录 <strong>${fmtNum(s.germplasms)}</strong> 份种质材料。完整种质数据库正在迁移中，请参考 <a href="#" class="link-u">原始来源数据库</a>。</p>
+      <div class="mt-6 card p-10 text-center text-ink-faint bg-cream-100">
+        🌱 该物种种质资源详细页面建设中
+      </div>
+    `;
+    return;
+  }
+  el.innerHTML = `
+    <h2 class="font-display font-600 text-2xl mb-2">Hevea brasiliensis 种质资源</h2>
+    <p class="text-ink-soft mb-6">收录 ${fmtNum(s.germplasms)} 份 Wickham 起源橡胶无性系与野生巴西种质，含表型与系谱信息。</p>
+
+    <div class="flex items-center gap-3 mb-4 flex-wrap">
+      <div class="card flex items-center gap-2 px-3 py-2">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input placeholder="搜索 clone 名 / 系谱..." class="bg-transparent outline-none text-sm w-64">
+      </div>
+      <select class="card px-3 py-2 text-sm">
+        <option>所有起源</option><option>Wickham</option><option>Wild Brazilian</option>
+      </select>
+      <select class="card px-3 py-2 text-sm">
+        <option>所有产量等级</option><option>高</option><option>中</option><option>低</option>
+      </select>
+    </div>
+
+    <table class="tbl card overflow-hidden">
+      <thead><tr>
+        <th>Clone</th><th>起源</th><th>登记年份</th><th>系谱</th><th>产量</th><th>性状</th><th>注册库</th>
+      </tr></thead>
+      <tbody>
+        ${GERMPLASM_HEVEA.map(g => `
+          <tr>
+            <td><code class="font-mono font-semibold">${g.clone}</code></td>
+            <td class="text-sm">${g.origin}</td>
+            <td class="text-sm">${g.year}</td>
+            <td class="text-xs font-mono text-ink-soft">${g.parent}</td>
+            <td class="text-sm">${g.yield}</td>
+            <td class="text-xs text-ink-soft">${g.traits}</td>
+            <td><span class="chip chip-cream">${g.registry}</span></td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+    <div class="mt-4 text-sm text-ink-soft">显示 ${GERMPLASM_HEVEA.length} / ${fmtNum(s.germplasms)} 份种质 · <a href="#" class="link-u">导出为 CSV</a> · <a href="#" class="link-u">索取材料 →</a></div>
+  `;
+}
+
+function renderSpeciesLiterature(el, s, pubs) {
+  el.innerHTML = `
+    <h2 class="font-display font-600 text-2xl mb-4">相关文献 Literature</h2>
+    <p class="text-ink-soft mb-6">文献由系统每月自动从 PubMed/Europe PMC 抓取，并经人工 curate。共收录 ${pubs.length + 247} 篇。</p>
+    <div class="space-y-3">
+      ${pubs.map(p => `
+        <div class="card p-5 hover:border-forest-500 transition-colors">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="chip chip-green">${p.tag}</span>
+            <span class="text-xs text-ink-soft">${p.year}</span>
+            <span class="text-xs text-ink-soft">·</span>
+            <span class="text-xs italic text-ink-soft">${p.journal}</span>
+          </div>
+          <div class="font-medium leading-snug">${p.title}</div>
+          <div class="text-xs text-ink-soft mt-1.5">${p.authors}</div>
+          <div class="flex items-center gap-3 mt-3">
+            <span class="text-xs font-mono text-ink-faint">DOI: ${p.doi}</span>
+            <a href="#" class="text-xs link-u">PubMed ↗</a>
+            <a href="#" class="text-xs link-u">PDF ↗</a>
+            <a href="#" class="text-xs link-u">关联基因 (${Math.floor(Math.random()*8)+2}) →</a>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderSpeciesDownloads(el, s) {
+  const groups = [
+    {
+      title: '基因组 Genome',
+      icon: '🧬',
+      items: [
+        ['Genome FASTA (chromosome-level)', s.genomeSize, 'genome.fa.gz'],
+        ['Repeat-masked genome', s.genomeSize, 'genome.softmasked.fa.gz'],
+        ['Annotation GFF3', '42 MB', 'annotation.gff3.gz'],
+        ['CDS FASTA', '38 MB', 'cds.fa.gz'],
+        ['Protein FASTA', '12 MB', 'protein.fa.gz'],
+      ]
+    },
+    {
+      title: '功能注释 Functional annotation',
+      icon: '🏷️',
+      items: [
+        ['GO annotations', '5 MB', 'go.tsv.gz'],
+        ['KEGG annotations', '2 MB', 'kegg.tsv.gz'],
+        ['Pfam annotations', '8 MB', 'pfam.tsv.gz'],
+        ['InterProScan results', '24 MB', 'interpro.tsv.gz'],
+      ]
+    },
+    {
+      title: '比较基因组 Comparative',
+      icon: '🌳',
+      items: [
+        ['OrthoFinder groups (vs Arabidopsis, all RubberDB species)', '12 MB', 'orthogroups.tsv.gz'],
+        ['Synteny blocks (MCScanX)', '8 MB', 'synteny.tsv.gz'],
+      ]
+    },
+    {
+      title: '变异 Variation',
+      icon: '📍',
+      items: [
+        ['SNPs VCF (96-sample panel)', '12.4 GB', 'snps.vcf.gz'],
+        ['SVs VCF', '2.8 GB', 'svs.vcf.gz'],
+      ]
+    },
+  ];
+
+  el.innerHTML = `
+    <h2 class="font-display font-600 text-2xl mb-2">下载中心 Downloads</h2>
+    <p class="text-ink-soft mb-6">所有数据采用 CC-BY-4.0 许可，使用时请引用对应的原始论文以及 RubberDB。</p>
+
+    <div class="space-y-6">
+      ${groups.map(g => `
+        <div class="card p-6">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="text-2xl">${g.icon}</span>
+            <h3 class="font-display font-600 text-xl">${g.title}</h3>
+          </div>
+          <div class="divide-y divide-cream-300">
+            ${g.items.map(([name, size, file]) => `
+              <div class="flex items-center justify-between py-3 hover:bg-cream-100 px-2 -mx-2 rounded transition-colors">
+                <div>
+                  <div class="font-medium text-sm">${name}</div>
+                  <div class="text-xs font-mono text-ink-faint mt-0.5">${file}</div>
+                </div>
+                <div class="flex items-center gap-4">
+                  <span class="text-xs text-ink-soft">${size}</span>
+                  <button class="btn-secondary text-xs">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    下载
+                  </button>
+                  <button class="btn-secondary text-xs">FTP</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="mt-8 card p-5 bg-amber-100/40 border-amber-300">
+      <div class="font-semibold text-sm mb-1">📜 命令行批量下载</div>
+      <div class="text-xs text-ink-soft mb-2">使用 wget 或 rsync 镜像整个物种数据：</div>
+      <div class="seq">rsync -avz rsync://ftp.rubberdb.org/${s.id}/v1/ ./</div>
+    </div>
+  `;
+}
+// ============================================================================
+// PAGE: GENE DETAIL
+// ============================================================================
+function renderGeneDetail(app, params) {
+  let g = FEATURED_GENES.find(x => x.id === params.id);
+  if (!g) {
+    // synth a placeholder gene
+    g = { id: params.id, symbol: '—', species: 'hevea_brasiliensis',
+      name: 'Uncharacterized gene', chr: 'Chr01', start: 1234567, end: 1238912, strand: '+',
+      family: 'Other', length: 285, descCN: '该基因尚未经过功能注释，仅基于同源比对预测。' };
+  }
+  const s = speciesById(g.species);
+
+  app.innerHTML = `
+    <section class="border-b border-cream-300 bg-cream-50">
+      <div class="max-w-7xl mx-auto px-6 pt-8 pb-6">
+        <div class="text-xs text-ink-soft mb-3">
+          <a href="#/" class="hover:text-forest-700">首页</a>
+          <span class="mx-2">/</span>
+          <a href="#/species/${s.id}" class="hover:text-forest-700">${s.cn}</a>
+          <span class="mx-2">/</span>
+          <span>基因 ${g.symbol}</span>
+        </div>
+        <div class="flex items-start justify-between gap-6 flex-wrap">
+          <div>
+            <div class="flex items-center gap-2 mb-2">
+              <span class="chip chip-green">${g.family}</span>
+              <span class="chip chip-cream"><em class="font-display">${s.sci}</em></span>
+            </div>
+            <div class="flex items-baseline gap-4">
+              <h1 class="font-display font-700 text-5xl tracking-tight">${g.symbol}</h1>
+              <code class="font-mono text-base text-ink-soft">${g.id}</code>
+            </div>
+            <div class="text-lg text-ink-soft mt-2">${g.name}</div>
+            <div class="text-sm text-ink-soft mt-1 font-mono">${g.chr}:${fmtNum(g.start)}-${fmtNum(g.end)} (${g.strand}) · ${g.length} aa</div>
+          </div>
+          <div class="flex flex-col gap-2">
+            <button class="btn-primary">⬇ 下载 FASTA</button>
+            <button class="btn-secondary">在浏览器中查看</button>
+            <button class="btn-secondary">添加到购物车</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="max-w-7xl mx-auto px-6 py-8 grid lg:grid-cols-3 gap-8">
+      <!-- LEFT: details -->
+      <div class="lg:col-span-2 space-y-8">
+
+        <!-- DESCRIPTION -->
+        <div class="card p-6">
+          <h2 class="font-display font-600 text-xl mb-3">功能描述 Function</h2>
+          <p class="text-ink-soft leading-relaxed">${g.descCN}</p>
+          <div class="dotted my-4"></div>
+          <div class="grid md:grid-cols-2 gap-4 text-sm">
+            <div><div class="text-xs text-ink-soft uppercase tracking-widest mb-1">GO 注释</div>
+              <div class="space-y-1">
+                <div><code class="text-xs">GO:0008299</code> isoprenoid biosynthetic process</div>
+                <div><code class="text-xs">GO:0016740</code> transferase activity</div>
+                <div><code class="text-xs">GO:0009536</code> plastid</div>
+              </div>
+            </div>
+            <div><div class="text-xs text-ink-soft uppercase tracking-widest mb-1">KEGG / Pfam</div>
+              <div class="space-y-1">
+                <div><code class="text-xs">map00900</code> Terpenoid backbone biosynthesis</div>
+                <div><code class="text-xs">PF01255</code> Prenyltransferase</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- GENE STRUCTURE -->
+        <div class="card p-6">
+          <h2 class="font-display font-600 text-xl mb-3">基因结构 Gene model</h2>
+          <svg viewBox="0 0 800 80" class="w-full">
+            <line x1="20" y1="40" x2="780" y2="40" stroke="#5A6258" stroke-width="1"/>
+            <text x="20" y="20" font-family="JetBrains Mono" font-size="10" fill="#5A6258">5'</text>
+            <text x="770" y="20" font-family="JetBrains Mono" font-size="10" fill="#5A6258">3'</text>
+            <!-- Exons -->
+            <rect x="60" y="28" width="50" height="24" fill="#C77F2C" rx="2"/>
+            <rect x="160" y="28" width="120" height="24" fill="#C77F2C" rx="2"/>
+            <rect x="320" y="28" width="80" height="24" fill="#C77F2C" rx="2"/>
+            <rect x="450" y="28" width="180" height="24" fill="#C77F2C" rx="2"/>
+            <rect x="680" y="28" width="60" height="24" fill="#C77F2C" rx="2"/>
+            <!-- UTRs -->
+            <rect x="40" y="32" width="20" height="16" fill="#E8C599" rx="1"/>
+            <rect x="740" y="32" width="20" height="16" fill="#E8C599" rx="1"/>
+            <text x="60" y="68" font-size="9" fill="#5A6258" font-family="JetBrains Mono">E1</text>
+            <text x="160" y="68" font-size="9" fill="#5A6258" font-family="JetBrains Mono">E2</text>
+            <text x="320" y="68" font-size="9" fill="#5A6258" font-family="JetBrains Mono">E3</text>
+            <text x="450" y="68" font-size="9" fill="#5A6258" font-family="JetBrains Mono">E4</text>
+            <text x="680" y="68" font-size="9" fill="#5A6258" font-family="JetBrains Mono">E5</text>
+          </svg>
+          <div class="flex items-center gap-4 text-xs text-ink-soft mt-2">
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-500"></span> CDS</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-300"></span> UTR</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-px bg-ink-soft"></span> Intron</div>
+          </div>
+        </div>
+
+        <!-- EXPRESSION -->
+        <div class="card p-6">
+          <h2 class="font-display font-600 text-xl mb-3">组织表达 Expression atlas</h2>
+          ${renderExprHeatmap()}
+          <div class="mt-4 flex items-center gap-3">
+            <a href="#" class="link-u text-sm">查看完整表达矩阵 →</a>
+            <a href="#" class="link-u text-sm">下载 TPM 数据 →</a>
+          </div>
+        </div>
+
+        <!-- PROTEIN SEQ -->
+        <div class="card p-6">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-display font-600 text-xl">蛋白序列 Protein sequence</h2>
+            <div class="flex items-center gap-2">
+              <button class="btn-secondary text-xs">复制</button>
+              <a href="#/blast" class="btn-secondary text-xs">BLAST 同源</a>
+            </div>
+          </div>
+          <div class="seq">
+&gt;${g.id} | ${g.symbol} | <em>${s.sci}</em><br>
+MAEEVRRRLLAFRTKHKLHEPDLIQRLEEAVDAGVRLALERHGEYRLAFLINSDQVSPSKLKRYIDVKAKE
+RGYRYLGAVEDIEPVAFKAVGLLPLPRAVKETPLGGAFSEEAKQALLDFSKKHQVRTGAFGEGNNHVHDAV
+DKEFGSDFAEGRMLLDQAYEEKILKTLGFAKETPVPYLLEEYAERVQAVLEEKLAGSPPELDESKPEIRSV
+KIVEPLGNGLAFAATFNRRLETKMHTTSARMHVLDADGNRWVNTKHFAEYAFFSAVAQSLAGMNFTVEEFA
+GFAEKMDEVQKSPVHQLSFAQLEAVTTASKILEAVEKHQSDDVTKLAKHGRSLKTEGGRDFSDLNLKILLN
+          </div>
+          <div class="mt-3 grid grid-cols-3 gap-3 text-xs">
+            <div class="text-ink-soft">长度: <strong>${g.length} aa</strong></div>
+            <div class="text-ink-soft">理论 MW: <strong>${(g.length*110/1000).toFixed(1)} kDa</strong></div>
+            <div class="text-ink-soft">pI 预测: <strong>5.84</strong></div>
+          </div>
+        </div>
+
+        <!-- ORTHOLOGS -->
+        <div class="card p-6">
+          <h2 class="font-display font-600 text-xl mb-3">同源基因 Orthologs</h2>
+          <p class="text-sm text-ink-soft mb-4">基于 OrthoFinder + 系统发育校正得到的跨物种同源基因。</p>
+          <table class="tbl">
+            <thead><tr><th>物种</th><th>同源基因</th><th>关系</th><th>身份%</th><th>覆盖%</th></tr></thead>
+            <tbody>
+              ${SPECIES.filter(x => x.id !== s.id).slice(0, 5).map((x, i) => {
+                const sym = `${x.id.split('_')[0].slice(0,1).toUpperCase()}${x.id.split('_')[1] ? x.id.split('_')[1].slice(0,1) : 'b'}${g.symbol.replace(/^[A-Z][a-z]/, '')}`;
+                return `<tr>
+                  <td><em class="font-display text-sm">${x.sci}</em></td>
+                  <td><a href="#" class="link-u font-mono text-xs">${x.id.split('_')[0].toUpperCase().slice(0,3)}_0${10000+i*733}</a></td>
+                  <td>${i === 0 ? '1:1 ortholog' : i < 3 ? '1:N ortholog' : 'Co-ortholog'}</td>
+                  <td class="font-mono text-xs">${72 - i*5}%</td>
+                  <td class="font-mono text-xs">${95 - i*2}%</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+      <!-- RIGHT: sidebar -->
+      <div class="space-y-6">
+        <div class="card p-5">
+          <div class="text-xs uppercase tracking-widest text-ink-soft mb-2">Genome browser 速查</div>
+          <div class="bg-cream-100 border border-cream-300 rounded h-32 flex items-center justify-center text-xs text-ink-faint">
+            🔬 [JBrowse2 缩略]
+          </div>
+          <a href="#/browser" class="btn-secondary text-xs mt-3 w-full justify-center">在浏览器中打开</a>
+        </div>
+
+        <div class="card p-5">
+          <h3 class="font-semibold mb-3">关联文献 (4)</h3>
+          <div class="space-y-3">
+            ${PUBLICATIONS.slice(0, 3).map(p => `
+              <div class="text-xs">
+                <div class="font-medium leading-snug">${p.title.slice(0, 80)}${p.title.length > 80 ? '...' : ''}</div>
+                <div class="text-ink-soft mt-0.5">${p.authors.split(',')[0]} et al. · ${p.year}</div>
+              </div>
+            `).join('')}
+          </div>
+          <a href="#" class="text-xs link-u mt-3 inline-block">查看全部 →</a>
+        </div>
+
+        <div class="card p-5">
+          <h3 class="font-semibold mb-3">外部链接</h3>
+          <div class="space-y-2 text-sm">
+            <a class="flex items-center justify-between text-ink-soft hover:text-forest-700" href="#">NCBI Gene <span>↗</span></a>
+            <a class="flex items-center justify-between text-ink-soft hover:text-forest-700" href="#">UniProt <span>↗</span></a>
+            <a class="flex items-center justify-between text-ink-soft hover:text-forest-700" href="#">Ensembl Plants <span>↗</span></a>
+            <a class="flex items-center justify-between text-ink-soft hover:text-forest-700" href="#">Phytozome <span>↗</span></a>
+          </div>
+        </div>
+
+        <div class="card p-5">
+          <h3 class="font-semibold mb-3">引用</h3>
+          <div class="text-xs text-ink-soft mb-2">引用本基因记录：</div>
+          <div class="bg-cream-100 border border-cream-300 rounded p-3 text-xs font-mono">
+            RubberDB. ${g.symbol} (${g.id}). https://rubberdb.org/gene/${g.id}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// PAGE: SEARCH
+// ============================================================================
+function renderSearch(app) {
+  const q = (location.hash.split('?q=')[1] || '').replace(/.*?=/, '');
+  const query = decodeURIComponent(q || '').toLowerCase();
+
+  const geneMatches = FEATURED_GENES.filter(g =>
+    g.id.toLowerCase().includes(query) ||
+    g.symbol.toLowerCase().includes(query) ||
+    g.name.toLowerCase().includes(query) ||
+    g.family.toLowerCase().includes(query) ||
+    g.descCN.includes(query)
+  );
+  const speciesMatches = SPECIES.filter(s =>
+    s.cn.toLowerCase().includes(query) ||
+    s.sci.toLowerCase().includes(query) ||
+    s.en.toLowerCase().includes(query)
+  );
+  const pubMatches = PUBLICATIONS.filter(p =>
+    p.title.toLowerCase().includes(query) ||
+    p.authors.toLowerCase().includes(query)
+  );
+
+  app.innerHTML = `
+    <section class="max-w-7xl mx-auto px-6 pt-12">
+      <div class="text-xs tracking-widest uppercase text-amber-700 mb-2">Search results</div>
+      <h1 class="font-display font-700 text-4xl tracking-tight">搜索 ${query ? `"<span class="italic">${escapeHtml(query)}</span>"` : ''}</h1>
+
+      <div class="card flex items-center gap-3 p-2 pl-4 mt-6 max-w-2xl">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-ink-soft"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="search-input" value="${escapeHtml(query)}" class="flex-1 bg-transparent outline-none py-2" placeholder="搜索基因 / 物种 / 文献...">
+        <button class="btn-primary" onclick="location.hash='#/search?q='+encodeURIComponent(document.getElementById('search-input').value)">搜索</button>
+      </div>
+    </section>
+
+    <section class="max-w-7xl mx-auto px-6 mt-10">
+      <div class="grid lg:grid-cols-4 gap-8">
+        <aside>
+          <div class="text-xs uppercase tracking-widest text-ink-soft mb-3">分类</div>
+          <div class="space-y-1">
+            <a class="side-nav-link active" href="#">所有结果 (${geneMatches.length + speciesMatches.length + pubMatches.length})</a>
+            <a class="side-nav-link" href="#">基因 Genes (${geneMatches.length})</a>
+            <a class="side-nav-link" href="#">物种 Species (${speciesMatches.length})</a>
+            <a class="side-nav-link" href="#">文献 Literature (${pubMatches.length})</a>
+            <a class="side-nav-link" href="#">数据集 Datasets (0)</a>
+            <a class="side-nav-link" href="#">通路 Pathways (0)</a>
+          </div>
+
+          <div class="mt-6 text-xs uppercase tracking-widest text-ink-soft mb-3">物种</div>
+          <div class="space-y-1">
+            ${SPECIES.slice(0, 4).map(s => `<a class="side-nav-link flex justify-between" href="#"><span>${s.cn}</span><span class="text-ink-faint text-xs">2</span></a>`).join('')}
+          </div>
+        </aside>
+
+        <div class="lg:col-span-3 space-y-8">
+
+          ${speciesMatches.length ? `
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="font-display font-600 text-xl">物种 Species (${speciesMatches.length})</h2>
+              </div>
+              <div class="grid md:grid-cols-2 gap-3">
+                ${speciesMatches.map(s => `
+                  <a href="#/species/${s.id}" class="card card-hover p-4">
+                    <div class="flex items-center gap-3">
+                      <div class="text-3xl">${s.image}</div>
+                      <div>
+                        <div class="font-display font-600">${s.cn}</div>
+                        <div class="text-xs italic text-ink-soft">${s.sci}</div>
+                      </div>
+                    </div>
+                  </a>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="font-display font-600 text-xl">基因 Genes (${geneMatches.length})</h2>
+              ${geneMatches.length ? '<a href="#" class="text-sm link-u">导出列表 →</a>' : ''}
+            </div>
+            ${geneMatches.length ? `
+              <table class="tbl card overflow-hidden">
+                <thead><tr><th>Gene</th><th>Name</th><th>Family</th><th>Species</th><th>Location</th></tr></thead>
+                <tbody>
+                  ${geneMatches.map(g => `
+                    <tr class="cursor-pointer" onclick="location.hash='#/gene/${g.id}'">
+                      <td><code class="font-mono font-semibold">${g.symbol}</code><div class="text-[10px] font-mono text-ink-faint">${g.id}</div></td>
+                      <td class="text-sm">${g.name}</td>
+                      <td><span class="chip chip-green">${g.family}</span></td>
+                      <td class="text-xs italic">${speciesById(g.species).sci}</td>
+                      <td class="text-xs font-mono">${g.chr}:${fmtNum(g.start)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            ` : '<div class="card p-6 text-ink-soft text-sm">未匹配到基因</div>'}
+          </div>
+
+          ${pubMatches.length ? `
+            <div>
+              <h2 class="font-display font-600 text-xl mb-3">文献 Literature (${pubMatches.length})</h2>
+              <div class="space-y-3">
+                ${pubMatches.map(p => `
+                  <div class="card p-5">
+                    <div class="flex items-center gap-2 mb-1.5">
+                      <span class="chip chip-green">${p.tag}</span>
+                      <span class="text-xs text-ink-soft">${p.year} · ${p.journal}</span>
+                    </div>
+                    <div class="font-medium">${p.title}</div>
+                    <div class="text-xs text-ink-soft mt-1">${p.authors}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          ${(geneMatches.length + speciesMatches.length + pubMatches.length) === 0 ? `
+            <div class="card p-10 text-center bg-cream-100">
+              <div class="text-2xl mb-2">🔍</div>
+              <div class="font-display font-600 text-lg mb-2">未找到匹配结果</div>
+              <p class="text-ink-soft text-sm">尝试以下建议:</p>
+              <div class="mt-3 flex items-center justify-center gap-2 flex-wrap">
+                ${['CPT', 'REF', 'SRPP', 'rubber', 'HMGR'].map(q =>
+                  `<button onclick="quickSearch('${q}')" class="chip chip-cream hover:bg-leaf-pale">${q}</button>`
+                ).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+        </div>
+      </div>
+    </section>
+  `;
+}
+// ============================================================================
+// PAGE: BLAST
+// ============================================================================
+function renderBlast(app) {
+  app.innerHTML = `
+    <section class="max-w-7xl mx-auto px-6 pt-12">
+      <div class="text-xs tracking-widest uppercase text-amber-700 mb-2">Tool</div>
+      <h1 class="font-display font-700 text-5xl tracking-tight">BLAST 序列比对</h1>
+      <p class="mt-3 text-ink-soft max-w-2xl">在 RubberDB 收录的所有产胶植物基因组、CDS、蛋白序列中搜索同源序列。后台基于 NCBI BLAST+ 5.1，前端使用 SequenceServer。</p>
+    </section>
+
+    <section class="max-w-7xl mx-auto px-6 mt-10 grid lg:grid-cols-3 gap-8">
+      <div class="lg:col-span-2">
+        <div class="card p-6">
+          <div class="flex items-center gap-2 mb-4">
+            ${[
+              ['blastn', 'BLASTn', 'nucleotide → nucleotide'],
+              ['blastp', 'BLASTp', 'protein → protein', true],
+              ['blastx', 'BLASTx', 'translated → protein'],
+              ['tblastn', 'tBLASTn', 'protein → translated'],
+              ['tblastx', 'tBLASTx', 'translated → translated'],
+            ].map(([id, label, sub, active]) => `
+              <button class="px-3 py-2 text-sm rounded ${active ? 'bg-forest-700 text-white' : 'border border-cream-300 hover:bg-cream-100'}">
+                <div class="font-semibold">${label}</div>
+                <div class="text-xs ${active ? 'text-amber-100' : 'text-ink-soft'}">${sub}</div>
+              </button>
+            `).join('')}
+          </div>
+
+          <label class="block text-sm font-semibold mt-5 mb-2">查询序列 Query</label>
+          <textarea class="w-full h-48 font-mono text-xs p-3 bg-cream-100 border border-cream-300 rounded outline-none focus:border-forest-500" placeholder="粘贴序列（FASTA 或纯序列）...">&gt;example HbREF1 protein
+MAEEVRRRLLAFRTKHKLHEPDLIQRLEEAVDAGVRLALERHGEYRLAFLINSDQVSPSKLKRYIDVKAKE
+RGYRYLGAVEDIEPVAFKAVGLLPLPRAVKETPLGGAFSEEAKQALLDFSKKHQVRTGAFGEGNNHVHDAV</textarea>
+
+          <div class="grid md:grid-cols-2 gap-4 mt-4">
+            <div>
+              <label class="block text-sm font-semibold mb-2">数据库 Database</label>
+              <div class="card p-3 max-h-48 overflow-y-auto">
+                ${SPECIES.map((s, i) => `
+                  <label class="flex items-center gap-2 py-1.5 text-sm cursor-pointer hover:bg-cream-100 rounded px-1.5">
+                    <input type="checkbox" ${i < 4 ? 'checked' : ''} class="accent-forest-700">
+                    <em class="font-display">${s.sci}</em>
+                    <span class="text-xs text-ink-faint ml-auto">protein</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-2">参数 Parameters</label>
+              <div class="space-y-2">
+                <div class="flex items-center justify-between text-sm">
+                  <span class="text-ink-soft">E-value</span>
+                  <input value="1e-5" class="card px-2 py-1 w-24 text-right font-mono text-xs">
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                  <span class="text-ink-soft">Max targets</span>
+                  <input value="100" class="card px-2 py-1 w-24 text-right font-mono text-xs">
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                  <span class="text-ink-soft">Word size</span>
+                  <input value="3" class="card px-2 py-1 w-24 text-right font-mono text-xs">
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                  <span class="text-ink-soft">Matrix</span>
+                  <select class="card px-2 py-1 text-xs"><option>BLOSUM62</option><option>BLOSUM45</option></select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 mt-6">
+            <button onclick="document.getElementById('blast-results').scrollIntoView({behavior:'smooth'})" class="btn-primary">
+              ▶ 运行 BLAST
+            </button>
+            <button class="btn-secondary">清空</button>
+            <span class="text-xs text-ink-soft ml-auto">预计耗时: ~3 秒</span>
+          </div>
+        </div>
+
+        <div id="blast-results" class="mt-6">
+          <h2 class="font-display font-600 text-xl mb-3">结果 Results</h2>
+          <div class="card overflow-hidden">
+            <div class="bg-cream-100 px-4 py-3 border-b border-cream-300 flex items-center justify-between">
+              <div class="text-sm">
+                <span class="font-mono text-xs text-ink-soft">Query: example HbREF1 (138 aa)</span>
+                <span class="ml-3 text-xs text-ink-soft">·</span>
+                <span class="ml-3 text-xs">Hits: <strong>24</strong></span>
+                <span class="ml-3 text-xs text-ink-soft">·</span>
+                <span class="ml-3 text-xs">Time: <strong>2.4s</strong></span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button class="btn-secondary text-xs">导出 TSV</button>
+                <button class="btn-secondary text-xs">导出 XML</button>
+              </div>
+            </div>
+            <table class="tbl">
+              <thead><tr><th>Subject</th><th>Species</th><th>Identity</th><th>Length</th><th>E-value</th><th>Score</th><th>对齐</th></tr></thead>
+              <tbody>
+                ${[
+                  { sub: 'HBR_009284 (HbREF1)', sp: 'H. brasiliensis', id: '100%', len: '138/138', e: '1e-94', sc: 287 },
+                  { sub: 'HBR_004127 (HbSRPP1)', sp: 'H. brasiliensis', id: '52%', len: '128/138', e: '4e-32', sc: 134 },
+                  { sub: 'TKS_002841 (TkSRPP3)', sp: 'T. kok-saghyz', id: '47%', len: '125/138', e: '8e-28', sc: 119 },
+                  { sub: 'PAR_011228 (PaSRPP1)', sp: 'P. argentatum', id: '45%', len: '122/138', e: '3e-26', sc: 113 },
+                  { sub: 'TKS_002844 (TkSRPP5)', sp: 'T. kok-saghyz', id: '43%', len: '120/138', e: '6e-24', sc: 105 },
+                  { sub: 'LSA_018844', sp: 'L. sativa', id: '38%', len: '118/138', e: '2e-19', sc: 88 },
+                ].map(r => `
+                  <tr class="cursor-pointer" onclick="location.hash='#/gene/' + '${r.sub.split(' ')[0]}'">
+                    <td><code class="font-mono text-xs font-semibold">${r.sub}</code></td>
+                    <td class="text-xs italic">${r.sp}</td>
+                    <td><div class="flex items-center gap-2"><div class="w-16 h-2 bg-cream-200 rounded overflow-hidden"><div class="h-full bg-forest-500" style="width:${r.id}"></div></div><span class="text-xs font-mono">${r.id}</span></div></td>
+                    <td class="text-xs font-mono">${r.len}</td>
+                    <td class="text-xs font-mono">${r.e}</td>
+                    <td class="text-xs font-mono">${r.sc}</td>
+                    <td><a href="#" class="text-xs link-u">查看 →</a></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <aside>
+        <div class="card p-5 sticky top-32">
+          <h3 class="font-semibold mb-3">提示 Tips</h3>
+          <ul class="text-xs text-ink-soft space-y-2 leading-relaxed">
+            <li>• 蛋白搜索用 BLASTp，灵敏度高于 BLASTx</li>
+            <li>• 序列长度 &lt; 30 aa 建议改用 PSI-BLAST</li>
+            <li>• 想找跨物种同源基因，建议同时勾选所有产胶物种数据库</li>
+            <li>• 大批量 BLAST 推荐使用 <a class="link-u" href="#/api">API 接口</a></li>
+          </ul>
+
+          <div class="dotted my-4"></div>
+
+          <h3 class="font-semibold mb-3">最近任务</h3>
+          <div class="space-y-2 text-xs">
+            <div class="p-2 hover:bg-cream-100 rounded">
+              <div class="font-mono text-ink-soft">job_2026050922</div>
+              <div class="text-ink-faint">42 hits · 2 分钟前</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+  `;
+}
+
+// ============================================================================
+// PAGE: GENOME BROWSER (placeholder showing JBrowse integration)
+// ============================================================================
+function renderBrowser(app) {
+  app.innerHTML = `
+    <section class="max-w-7xl mx-auto px-6 pt-12">
+      <div class="text-xs tracking-widest uppercase text-amber-700 mb-2">Tool · Powered by JBrowse 2</div>
+      <h1 class="font-display font-700 text-5xl tracking-tight">基因组浏览器</h1>
+      <p class="mt-3 text-ink-soft max-w-2xl">基于 JBrowse 2 的现代基因组浏览器。支持多物种切换、自定义 BAM/BigWig/VCF 轨道加载、共线性视图。</p>
+    </section>
+
+    <section class="max-w-7xl mx-auto px-6 mt-10">
+      <!-- Toolbar -->
+      <div class="card p-3 flex items-center gap-3 flex-wrap">
+        <select class="card-inset px-3 py-1.5 text-sm bg-white border border-cream-300 rounded">
+          ${SPECIES.map(s => `<option>${s.sci}</option>`).join('')}
+        </select>
+        <select class="px-3 py-1.5 text-sm bg-white border border-cream-300 rounded"><option>v4.0 (chromosome-level)</option></select>
+        <div class="card flex items-center gap-2 px-3 py-1.5">
+          <span class="text-xs text-ink-soft">坐标</span>
+          <input value="Chr06:18,334,000-18,336,000" class="bg-transparent outline-none text-sm font-mono w-72">
+          <button class="text-xs text-forest-700 font-semibold">→</button>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <button class="btn-secondary text-xs">＋ 添加轨道</button>
+          <button class="btn-secondary text-xs">分享</button>
+        </div>
+      </div>
+
+      <!-- Browser viewport -->
+      <div class="card mt-4 overflow-hidden">
+        <div class="bg-cream-100 px-4 py-2 border-b border-cream-300 text-xs font-mono text-ink-soft flex items-center justify-between">
+          <span>Hevea brasiliensis · Chr06:18,334,000-18,336,000 · 2 kb</span>
+          <span>4 tracks shown</span>
+        </div>
+        <div class="bg-cream-50 p-4 space-y-2">
+          <!-- Coordinate ruler -->
+          <div class="border-b border-cream-300 pb-1 text-xs font-mono text-ink-soft flex justify-between"><span>18,334,000</span><span>18,335,000</span><span>18,336,000</span></div>
+          <!-- Gene track -->
+          <div>
+            <div class="text-xs font-semibold text-ink-soft mb-1">Gene models (RubberDB v1)</div>
+            <div class="bg-cream-100 rounded h-10 relative">
+              <div class="absolute top-1 bottom-1 left-[12%] w-[40%] bg-amber-500 rounded flex items-center px-2"><span class="text-white text-xs font-mono font-semibold">HBR_009284 (HbREF1) →</span></div>
+            </div>
+          </div>
+          <!-- RNA-seq track -->
+          <div>
+            <div class="text-xs font-semibold text-ink-soft mb-1">RNA-seq · Latex (RRIM600)</div>
+            <svg viewBox="0 0 800 60" class="w-full h-12"><path d="M 0 60 L 50 60 L 80 35 L 120 25 L 180 38 L 220 15 L 260 20 L 320 8 L 380 12 L 420 20 L 480 28 L 520 42 L 580 48 L 640 55 L 700 58 L 800 60 Z" fill="#4A6B47" opacity="0.7"/></svg>
+          </div>
+          <!-- RNA-seq track 2 -->
+          <div>
+            <div class="text-xs font-semibold text-ink-soft mb-1">RNA-seq · Leaf (RRIM600)</div>
+            <svg viewBox="0 0 800 60" class="w-full h-12"><path d="M 0 60 L 100 58 L 200 56 L 300 55 L 400 54 L 500 56 L 600 58 L 700 59 L 800 60 Z" fill="#7A9476" opacity="0.7"/></svg>
+          </div>
+          <!-- Variation track -->
+          <div>
+            <div class="text-xs font-semibold text-ink-soft mb-1">SNPs · 96-sample panel</div>
+            <div class="bg-cream-100 rounded h-6 relative">
+              ${Array.from({length: 28}, (_, i) => `<div class="absolute top-0 bottom-0 w-px bg-amber-700" style="left:${(i*3.5)+5}%"></div>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-4 mt-6">
+        <div class="card p-5">
+          <div class="text-xs uppercase tracking-widest text-ink-soft mb-2">Available tracks</div>
+          <div class="font-display font-700 text-2xl">128</div>
+          <div class="text-xs text-ink-soft mt-1">所有物种合计</div>
+        </div>
+        <div class="card p-5">
+          <div class="text-xs uppercase tracking-widest text-ink-soft mb-2">JBrowse 集成</div>
+          <p class="text-xs text-ink-soft mt-1">基于 JBrowse 2 (v2.13)，支持 .bam, .bw, .vcf.gz, .bed, .gff3 自定义加载。可以通过 URL 分享视图。</p>
+        </div>
+        <div class="card p-5">
+          <div class="text-xs uppercase tracking-widest text-ink-soft mb-2">共线性视图</div>
+          <p class="text-xs text-ink-soft mt-1">支持 LinearSyntenyView，比较两个或多个产胶物种基因组的共线性区段。</p>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+// ============================================================================
+// PAGE: PATHWAY VIEWER (key differentiator)
+// ============================================================================
+function renderPathway(app) {
+  app.innerHTML = `
+    <section class="max-w-7xl mx-auto px-6 pt-12">
+      <div class="text-xs tracking-widest uppercase text-amber-700 mb-2">Signature feature</div>
+      <h1 class="font-display font-700 text-5xl tracking-tight">天然橡胶生物合成通路</h1>
+      <p class="mt-3 text-ink-soft max-w-3xl">从乙酰辅酶 A 到聚异戊二烯橡胶分子的全过程。点击任一酶节点，查看该酶在不同产胶物种中的同源基因、表达模式与文献证据。</p>
+    </section>
+
+    <section class="max-w-7xl mx-auto px-6 mt-8">
+      <div class="card p-2 inline-flex items-center gap-1 mb-6">
+        ${['顺式胶 cis-rubber', '反式胶 trans-rubber'].map((t, i) => `
+          <button class="px-4 py-1.5 text-sm rounded ${i === 0 ? 'bg-forest-700 text-white' : 'text-ink-soft hover:bg-cream-100'}">${t}</button>
+        `).join('')}
+      </div>
+
+      <div class="card p-8 paper-grain" style="background: linear-gradient(135deg, #FEFBF4 0%, #F8F4EB 100%);">
+        ${pathwaySVG()}
+        <div class="mt-6 grid md:grid-cols-3 gap-4">
+          ${[
+            { phase: 'Phase 1 · MVA / MEP', color: '#7A9476', desc: '从 Acetyl-CoA / 丙酮酸 + G3P 出发，分别经胞质 MVA 和质体 MEP 路径，产生通用前体 IPP 和 DMAPP。' },
+            { phase: 'Phase 2 · Initiation', color: '#C77F2C', desc: 'FPP / GGPP 合酶生成橡胶起始物，CPT 招募引发链延伸。' },
+            { phase: 'Phase 3 · Elongation', color: '#945A1A', desc: 'CPT 复合物 + REF/SRPP 共同催化数千次顺式异戊二烯单元加成，构建高分子量橡胶。' },
+          ].map(p => `
+            <div class="card p-4">
+              <div class="w-10 h-1 rounded mb-2" style="background:${p.color}"></div>
+              <div class="font-display font-600 text-sm">${p.phase}</div>
+              <div class="text-xs text-ink-soft mt-2 leading-relaxed">${p.desc}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Selected enzyme detail -->
+      <div class="mt-8 card p-6" id="enzyme-detail">
+        <div class="flex items-start justify-between mb-4">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="chip chip-amber">EC 2.5.1.20</span>
+              <span class="chip chip-green">Phase 3 · Elongation</span>
+            </div>
+            <h2 class="font-display font-700 text-3xl">CPT · cis-Prenyltransferase</h2>
+            <p class="text-ink-soft mt-2">催化 IPP 与 FPP/GGPP 起始引物之间的顺式异戊二烯加成反应，是天然橡胶链延伸的核心酶。在所有顺式产胶植物中均存在并扩张。</p>
+          </div>
+        </div>
+
+        <h3 class="font-display font-600 text-lg mt-6 mb-3">该酶在各物种中的同源基因</h3>
+        <table class="tbl">
+          <thead><tr><th>物种</th><th>基因符号</th><th>RubberDB ID</th><th>表达组织</th><th>突变体证据</th></tr></thead>
+          <tbody>
+            <tr class="cursor-pointer" onclick="location.hash='#/gene/HBR_011456'">
+              <td><em class="font-display text-sm">H. brasiliensis</em></td>
+              <td><code class="font-mono font-semibold">HbHRT1</code> + 13 paralogs</td>
+              <td><code class="font-mono text-xs">HBR_011456</code> 等</td>
+              <td><span class="chip chip-amber">乳管 (laticifer)</span></td>
+              <td>RNAi 抑制 → 橡胶产量↓55%</td>
+            </tr>
+            <tr class="cursor-pointer" onclick="location.hash='#/gene/TKS_018331'">
+              <td><em class="font-display text-sm">T. kok-saghyz</em></td>
+              <td><code class="font-mono font-semibold">TkCPT1, TkCPT3</code></td>
+              <td><code class="font-mono text-xs">TKS_018331</code> 等</td>
+              <td><span class="chip chip-amber">根部乳管</span></td>
+              <td>CRISPR KO → 橡胶完全丧失（PNAS 2023）</td>
+            </tr>
+            <tr class="cursor-pointer" onclick="location.hash='#/gene/PAR_023901'">
+              <td><em class="font-display text-sm">P. argentatum</em></td>
+              <td><code class="font-mono font-semibold">PaCPT1, PaCPT3</code></td>
+              <td><code class="font-mono text-xs">PAR_023901</code> 等</td>
+              <td><span class="chip chip-amber">茎部薄壁细胞</span></td>
+              <td>过表达 → 橡胶含量↑38%</td>
+            </tr>
+            <tr>
+              <td><em class="font-display text-sm">L. sativa</em></td>
+              <td><code class="font-mono font-semibold">LsCPT3</code></td>
+              <td><code class="font-mono text-xs">LSA_009144</code></td>
+              <td><span class="chip chip-cream">乳管 (低产)</span></td>
+              <td>—</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 class="font-display font-600 text-lg mt-6 mb-3">关联文献</h3>
+        <div class="space-y-2">
+          ${PUBLICATIONS.slice(0, 3).map(p => `
+            <div class="text-sm">
+              <span class="font-medium">${p.title.slice(0, 90)}</span>
+              <span class="text-xs text-ink-soft ml-2">${p.authors.split(',')[0]} et al., ${p.journal} ${p.year}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function pathwaySVG() {
+  return `
+  <svg viewBox="0 0 1100 380" class="w-full h-auto">
+    <!-- Background guides -->
+    <rect x="0" y="0" width="1100" height="380" fill="none"/>
+
+    <!-- Phase labels -->
+    <text x="20" y="30" font-family="Fraunces" font-size="14" font-weight="600" fill="#5A6258">PHASE 1 · 前体合成</text>
+    <text x="430" y="30" font-family="Fraunces" font-size="14" font-weight="600" fill="#5A6258">PHASE 2 · 起始</text>
+    <text x="730" y="30" font-family="Fraunces" font-size="14" font-weight="600" fill="#5A6258">PHASE 3 · 延伸</text>
+
+    <!-- MVA pathway (top) -->
+    <text x="30" y="70" font-family="Fraunces" font-size="11" font-style="italic" fill="#945A1A">MVA pathway · 胞质</text>
+    <g class="pw-node" onclick="showEnzyme('HMGR')">
+      <line x1="55" y1="100" x2="105" y2="100" stroke="#5A6258" stroke-width="1"/>
+      <circle cx="80" cy="100" r="22" fill="#FDFBF6" stroke="#7A9476" stroke-width="2" class="pw-circle"/>
+      <text x="80" y="104" font-family="Manrope" font-size="10" font-weight="600" text-anchor="middle">AcCoA</text>
+    </g>
+    <line x1="105" y1="100" x2="155" y2="100" stroke="#5A6258" stroke-width="1" marker-end="url(#arr)"/>
+
+    <g class="pw-node">
+      <circle cx="180" cy="100" r="24" fill="#FDFBF6" stroke="#7A9476" stroke-width="2" class="pw-circle"/>
+      <text x="180" y="98" font-family="Manrope" font-size="9" font-weight="700" text-anchor="middle">HMGR</text>
+      <text x="180" y="110" font-family="JetBrains Mono" font-size="7" text-anchor="middle" fill="#5A6258">EC 1.1.1.34</text>
+    </g>
+    <line x1="205" y1="100" x2="265" y2="100" stroke="#5A6258" stroke-width="1" marker-end="url(#arr)"/>
+
+    <g class="pw-node">
+      <circle cx="290" cy="100" r="22" fill="#FDFBF6" stroke="#7A9476" stroke-width="2" class="pw-circle"/>
+      <text x="290" y="104" font-family="Manrope" font-size="10" font-weight="600" text-anchor="middle">MVA</text>
+    </g>
+    <line x1="312" y1="100" x2="362" y2="100" stroke="#5A6258" stroke-width="1" marker-end="url(#arr)"/>
+
+    <!-- MEP pathway (bottom) -->
+    <text x="30" y="200" font-family="Fraunces" font-size="11" font-style="italic" fill="#945A1A">MEP pathway · 质体</text>
+    <g class="pw-node">
+      <circle cx="80" cy="230" r="22" fill="#FDFBF6" stroke="#4A6B47" stroke-width="2" class="pw-circle"/>
+      <text x="80" y="228" font-family="Manrope" font-size="9" font-weight="600" text-anchor="middle">G3P+</text>
+      <text x="80" y="238" font-family="Manrope" font-size="9" font-weight="600" text-anchor="middle">Pyruvate</text>
+    </g>
+    <line x1="105" y1="230" x2="155" y2="230" stroke="#5A6258" stroke-width="1" marker-end="url(#arr)"/>
+    <g class="pw-node">
+      <circle cx="180" cy="230" r="24" fill="#FDFBF6" stroke="#4A6B47" stroke-width="2" class="pw-circle"/>
+      <text x="180" y="228" font-family="Manrope" font-size="9" font-weight="700" text-anchor="middle">DXS/DXR</text>
+      <text x="180" y="240" font-family="JetBrains Mono" font-size="7" text-anchor="middle" fill="#5A6258">7 enzymes</text>
+    </g>
+    <line x1="205" y1="230" x2="265" y2="230" stroke="#5A6258" stroke-width="1" marker-end="url(#arr)"/>
+    <g class="pw-node">
+      <circle cx="290" cy="230" r="22" fill="#FDFBF6" stroke="#4A6B47" stroke-width="2" class="pw-circle"/>
+      <text x="290" y="234" font-family="Manrope" font-size="10" font-weight="600" text-anchor="middle">MEP</text>
+    </g>
+    <line x1="312" y1="230" x2="362" y2="230" stroke="#5A6258" stroke-width="1" marker-end="url(#arr)"/>
+
+    <!-- Convergence: IPP/DMAPP pool -->
+    <line x1="312" y1="105" x2="362" y2="155" stroke="#C77F2C" stroke-width="1.5" stroke-dasharray="3,2"/>
+    <line x1="312" y1="225" x2="362" y2="175" stroke="#C77F2C" stroke-width="1.5" stroke-dasharray="3,2"/>
+
+    <g class="pw-node active">
+      <ellipse cx="395" cy="165" rx="40" ry="26" fill="#C77F2C" stroke="#945A1A" stroke-width="2" class="pw-circle"/>
+      <text x="395" y="161" font-family="Manrope" font-size="11" font-weight="700" text-anchor="middle" fill="white">IPP / DMAPP</text>
+      <text x="395" y="175" font-family="JetBrains Mono" font-size="8" text-anchor="middle" fill="#FEFBF4">isoprene units</text>
+    </g>
+
+    <!-- Phase 2: Initiation -->
+    <line x1="436" y1="165" x2="486" y2="165" stroke="#5A6258" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <g class="pw-node">
+      <circle cx="510" cy="165" r="26" fill="#FDFBF6" stroke="#C77F2C" stroke-width="2" class="pw-circle"/>
+      <text x="510" y="163" font-family="Manrope" font-size="10" font-weight="700" text-anchor="middle">FPS</text>
+      <text x="510" y="174" font-family="JetBrains Mono" font-size="7" text-anchor="middle" fill="#5A6258">EC 2.5.1.10</text>
+    </g>
+    <line x1="536" y1="165" x2="586" y2="165" stroke="#5A6258" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <g class="pw-node">
+      <circle cx="610" cy="165" r="24" fill="#FDFBF6" stroke="#C77F2C" stroke-width="2" class="pw-circle"/>
+      <text x="610" y="167" font-family="Manrope" font-size="10" font-weight="600" text-anchor="middle">FPP</text>
+    </g>
+    <line x1="635" y1="165" x2="685" y2="165" stroke="#5A6258" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <!-- Phase 3: Elongation -->
+    <g class="pw-node active" onclick="showEnzyme('CPT')">
+      <circle cx="715" cy="165" r="32" fill="#C77F2C" stroke="#945A1A" stroke-width="3" class="pw-circle"/>
+      <text x="715" y="160" font-family="Manrope" font-size="13" font-weight="800" text-anchor="middle" fill="white">CPT</text>
+      <text x="715" y="174" font-family="JetBrains Mono" font-size="8" text-anchor="middle" fill="#FEFBF4">EC 2.5.1.20</text>
+    </g>
+
+    <!-- REF/SRPP companion -->
+    <g class="pw-node" onclick="showEnzyme('REF')">
+      <circle cx="715" cy="100" r="22" fill="#FDFBF6" stroke="#C77F2C" stroke-width="2" stroke-dasharray="4,2" class="pw-circle"/>
+      <text x="715" y="98" font-family="Manrope" font-size="9" font-weight="700" text-anchor="middle">REF /</text>
+      <text x="715" y="110" font-family="Manrope" font-size="9" font-weight="700" text-anchor="middle">SRPP</text>
+    </g>
+    <line x1="715" y1="125" x2="715" y2="135" stroke="#C77F2C" stroke-width="1.5" stroke-dasharray="3,2"/>
+
+    <line x1="747" y1="165" x2="797" y2="165" stroke="#5A6258" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <!-- Final product: rubber polymer -->
+    <g>
+      <rect x="800" y="135" width="280" height="60" rx="8" fill="#2C4A2C"/>
+      <text x="940" y="158" font-family="Fraunces" font-size="14" font-weight="700" text-anchor="middle" fill="#FEFBF4">天然橡胶</text>
+      <text x="940" y="178" font-family="JetBrains Mono" font-size="9" text-anchor="middle" fill="#E8C599">cis-1,4-polyisoprene · ${'(C5H8)'}n</text>
+    </g>
+
+    <!-- Polymer squiggle -->
+    <path d="M 810 300 Q 820 290, 830 300 T 850 300 T 870 300 T 890 300 T 910 300 T 930 300 T 950 300 T 970 300 T 990 300 T 1010 300 T 1030 300 T 1050 300 T 1070 300" fill="none" stroke="#C77F2C" stroke-width="2"/>
+    <text x="940" y="330" font-family="Fraunces" font-size="11" font-style="italic" text-anchor="middle" fill="#5A6258">→ 储存于橡胶粒子（rubber particles）</text>
+
+    <!-- Arrow marker -->
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#5A6258"/>
+      </marker>
+    </defs>
+  </svg>
+  `;
+}
+
+window.showEnzyme = function(name) {
+  // In real impl, this would fetch enzyme data and update right panel
+  const target = document.getElementById('enzyme-detail');
+  if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+// ============================================================================
+// FAMILIES — Gene Family Browser
+// ============================================================================
+function renderFamilies(app) {
+  const speciesIds = ['hevea_brasiliensis', 'taraxacum_kok_saghyz', 'parthenium_argentatum', 'eucommia_ulmoides', 'lactuca_sativa'];
+  const speciesShort = { hevea_brasiliensis: 'H. brasiliensis', taraxacum_kok_saghyz: 'T. kok-saghyz', parthenium_argentatum: 'P. argentatum', eucommia_ulmoides: 'E. ulmoides', lactuca_sativa: 'L. sativa' };
+  // find max for heatmap scaling
+  const maxCount = Math.max(...GENE_FAMILIES.flatMap(f => Object.values(f.species)));
+  const heat = (n) => {
+    if (!n) return 'background:#F5F0E5;color:#9A8E78';
+    const t = Math.min(1, n / maxCount);
+    const r = Math.round(199 - (199 - 44) * t);
+    const g = Math.round(127 - (127 - 74) * t);
+    const b = Math.round(44 - (44 - 51) * t);
+    return `background:rgb(${r},${g},${b});color:${t > 0.4 ? '#fff' : '#3a2a14'}`;
+  };
+  app.innerHTML = `
+    <div class="bg-gradient-to-b from-paper-warm to-cream border-b border-line">
+      <div class="max-w-7xl mx-auto px-6 py-14">
+        <div class="text-xs uppercase tracking-[0.2em] text-ink-soft mb-3">Gene Families · 跨物种基因家族</div>
+        <h1 class="font-display text-5xl text-primary leading-tight">橡胶生物合成相关基因家族</h1>
+        <p class="mt-4 text-ink-soft max-w-3xl text-lg leading-relaxed">手工整理的、与天然橡胶 / 异戊二烯化合物代谢密切相关的基因家族，跨 6 个产胶或近缘物种比较成员数量、序列保守性与表达模式。点击任一家族查看系统发育树与成员列表。</p>
+        <div class="mt-6 flex flex-wrap gap-3 text-sm">
+          <span class="px-3 py-1.5 rounded-full bg-primary/10 text-primary border border-primary/20">${GENE_FAMILIES.length} 个家族</span>
+          <span class="px-3 py-1.5 rounded-full bg-accent/10 text-accent-dark border border-accent/20">${GENE_FAMILIES.reduce((s, f) => s + f.total, 0)} 个成员</span>
+          <span class="px-3 py-1.5 rounded-full bg-paper-warm border border-line text-ink-soft">已比对 5 个物种</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-6 py-12">
+      <div class="card-paper p-6 mb-10">
+        <div class="flex items-baseline justify-between mb-4">
+          <h2 class="font-display text-2xl text-primary">家族成员数热力矩阵</h2>
+          <div class="text-xs text-ink-soft">数字 = 该物种在此家族中的成员基因数</div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b-2 border-line text-left">
+                <th class="py-3 pr-4 font-display font-medium text-ink">家族 / Family</th>
+                ${speciesIds.map(id => `<th class="py-3 px-3 font-mono text-xs text-ink-soft text-center italic">${speciesShort[id]}</th>`).join('')}
+                <th class="py-3 pl-3 text-right font-medium text-ink">合计</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${GENE_FAMILIES.map(f => `
+                <tr class="border-b border-line hover:bg-paper-warm/40 transition cursor-pointer" onclick="window.location.hash='#/families/${f.id}'">
+                  <td class="py-3 pr-4">
+                    <div class="font-mono font-semibold text-primary">${f.name}</div>
+                    <div class="text-xs text-ink-soft mt-0.5 leading-snug max-w-md">${f.desc}</div>
+                  </td>
+                  ${speciesIds.map(id => {
+                    const n = f.species[id] || 0;
+                    return `<td class="py-3 px-3 text-center"><span class="inline-block w-12 py-1.5 rounded font-mono font-semibold" style="${heat(n)}">${n || '—'}</span></td>`;
+                  }).join('')}
+                  <td class="py-3 pl-3 text-right font-mono font-semibold text-ink">${f.total}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="mt-4 flex items-center gap-3 text-xs text-ink-soft">
+          <span>颜色深浅:</span>
+          <span class="inline-block w-6 h-3 rounded" style="${heat(0)}"></span>
+          <span>缺失</span>
+          <span class="inline-block w-6 h-3 rounded" style="${heat(Math.round(maxCount * 0.3))}"></span>
+          <span>低</span>
+          <span class="inline-block w-6 h-3 rounded" style="${heat(Math.round(maxCount * 0.7))}"></span>
+          <span>中</span>
+          <span class="inline-block w-6 h-3 rounded" style="${heat(maxCount)}"></span>
+          <span>高 (n=${maxCount})</span>
+          <span class="ml-auto">点击行查看家族详情</span>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-6">
+        ${GENE_FAMILIES.map(f => `
+          <a href="#/families/${f.id}" class="card-paper p-6 hover:shadow-md transition group">
+            <div class="flex items-baseline justify-between mb-2">
+              <div class="font-display text-2xl text-primary">${f.name}</div>
+              <div class="font-mono text-sm text-ink-soft">${f.total} members</div>
+            </div>
+            <p class="text-sm text-ink-soft leading-relaxed mb-4">${f.desc}</p>
+            <div class="flex flex-wrap gap-1.5">
+              ${Object.entries(f.species).map(([sid, n]) => `
+                <span class="font-mono text-xs px-2 py-1 rounded bg-paper-warm border border-line"><em class="text-ink-soft">${(speciesShort[sid] || sid).split(' ')[0]}</em> · <span class="font-semibold text-primary">${n}</span></span>
+              `).join('')}
+            </div>
+            <div class="mt-4 text-xs text-accent-dark group-hover:translate-x-1 transition inline-flex items-center gap-1">查看系统发育树与成员 →</div>
+          </a>
+        `).join('')}
+      </div>
+
+      <div class="card-paper p-6 mt-10 bg-paper-warm/40">
+        <h3 class="font-display text-xl text-primary mb-2">关于家族划分方法</h3>
+        <p class="text-sm text-ink-soft leading-relaxed">家族成员通过 OrthoFinder + InterPro 域注释 + 人工审核三步法整理，参考已发表文献 (Tang et al. 2016, Lin et al. 2024 等)。每个家族提供：(1) 系统发育树 (IQ-TREE, ModelFinder 自动选择最优模型)；(2) 多序列比对 (MAFFT-LINS-i)；(3) 表达谱热图 (跨组织、跨胁迫)；(4) 选择压力分析 (dN/dS) — 当前为示意，正式上线后将随基因组数据迭代。</p>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// DATASETS — Omics & Phenotype Datasets
+// ============================================================================
+function renderDatasets(app) {
+  const types = [...new Set(DATASETS.map(d => d.type))];
+  const years = [...new Set(DATASETS.map(d => d.year))].sort((a, b) => b - a);
+  const typeColor = { 'RNA-seq': 'bg-emerald-50 text-emerald-700 border-emerald-200', 'WGS': 'bg-blue-50 text-blue-700 border-blue-200', 'Proteomics': 'bg-amber-50 text-amber-700 border-amber-200', 'Metabolomics': 'bg-rose-50 text-rose-700 border-rose-200', 'ATAC-seq': 'bg-violet-50 text-violet-700 border-violet-200', 'Phenotype': 'bg-stone-100 text-stone-700 border-stone-300' };
+  app.innerHTML = `
+    <div class="bg-gradient-to-b from-paper-warm to-cream border-b border-line">
+      <div class="max-w-7xl mx-auto px-6 py-14">
+        <div class="text-xs uppercase tracking-[0.2em] text-ink-soft mb-3">Datasets · 组学与表型数据</div>
+        <h1 class="font-display text-5xl text-primary leading-tight">数据集索引</h1>
+        <p class="mt-4 text-ink-soft max-w-3xl text-lg leading-relaxed">汇总公开发表的、与产胶植物相关的转录组、基因组、蛋白组、代谢组、表观组与表型数据集；同时收录由用户提交并通过审核的 RubberDB 内部数据。每条记录均回链至原始仓库 (NCBI / EBI / GSA-CNCB) 或可在站内直接下载。</p>
+        <div class="mt-6 grid grid-cols-2 md:grid-cols-5 gap-4">
+          <div><div class="font-display text-3xl text-primary">${DATASETS.length}+</div><div class="text-xs text-ink-soft uppercase tracking-wider mt-1">数据集</div></div>
+          <div><div class="font-display text-3xl text-primary">${types.length}</div><div class="text-xs text-ink-soft uppercase tracking-wider mt-1">数据类型</div></div>
+          <div><div class="font-display text-3xl text-primary">${DATASETS.reduce((s, d) => s + d.samples, 0)}</div><div class="text-xs text-ink-soft uppercase tracking-wider mt-1">样本数</div></div>
+          <div><div class="font-display text-3xl text-primary">6</div><div class="text-xs text-ink-soft uppercase tracking-wider mt-1">物种</div></div>
+          <div><div class="font-display text-3xl text-accent-dark">~5.4 TB</div><div class="text-xs text-ink-soft uppercase tracking-wider mt-1">总数据量</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-6 py-10 grid grid-cols-12 gap-8">
+      <aside class="col-span-12 md:col-span-3 space-y-6">
+        <div class="card-paper p-5">
+          <div class="font-display text-lg text-primary mb-3">数据类型</div>
+          <div class="space-y-2 text-sm">
+            ${types.map(t => `
+              <label class="flex items-center gap-2 cursor-pointer hover:text-primary"><input type="checkbox" checked class="accent-primary"> <span class="flex-1">${t}</span><span class="text-xs text-ink-soft">${DATASETS.filter(d => d.type === t).length}</span></label>
+            `).join('')}
+          </div>
+        </div>
+        <div class="card-paper p-5">
+          <div class="font-display text-lg text-primary mb-3">物种</div>
+          <div class="space-y-2 text-sm">
+            ${SPECIES.map(s => {
+              const count = DATASETS.filter(d => d.species === s.id || d.species === 'multi').length;
+              return `<label class="flex items-center gap-2 cursor-pointer hover:text-primary"><input type="checkbox" checked class="accent-primary"> <span class="flex-1 italic">${s.sci}</span><span class="text-xs text-ink-soft">${count}</span></label>`;
+            }).join('')}
+          </div>
+        </div>
+        <div class="card-paper p-5">
+          <div class="font-display text-lg text-primary mb-3">年份</div>
+          <div class="space-y-2 text-sm">
+            ${years.map(y => `<label class="flex items-center gap-2 cursor-pointer hover:text-primary"><input type="checkbox" checked class="accent-primary"> <span class="flex-1">${y}</span><span class="text-xs text-ink-soft">${DATASETS.filter(d => d.year === y).length}</span></label>`).join('')}
+          </div>
+        </div>
+        <a href="#/upload" class="block card-paper p-5 bg-accent/5 border-accent/30 hover:bg-accent/10 transition">
+          <div class="font-display text-base text-accent-dark mb-1">提交您的数据集</div>
+          <div class="text-xs text-ink-soft">向 RubberDB 共享转录组、表型或基因组数据 →</div>
+        </a>
+      </aside>
+
+      <main class="col-span-12 md:col-span-9">
+        <div class="flex items-center justify-between mb-5">
+          <div class="text-sm text-ink-soft">显示 <span class="font-semibold text-ink">${DATASETS.length}</span> / ${DATASETS.length} 个数据集</div>
+          <div class="flex items-center gap-2 text-sm">
+            <span class="text-ink-soft">排序:</span>
+            <select class="border border-line rounded px-2 py-1.5 bg-cream text-sm">
+              <option>最新发布</option><option>样本数</option><option>数据量</option><option>引用数</option>
+            </select>
+          </div>
+        </div>
+        <div class="space-y-3">
+          ${DATASETS.map(d => {
+            const sp = d.species === 'multi' ? null : SPECIES.find(x => x.id === d.species);
+            return `
+              <article class="card-paper p-5 hover:shadow-md transition">
+                <div class="flex items-start gap-4">
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap mb-2">
+                      <span class="font-mono text-xs px-2 py-0.5 rounded border ${typeColor[d.type] || 'bg-paper-warm border-line'}">${d.type}</span>
+                      <span class="font-mono text-xs text-ink-soft">${d.id}</span>
+                      <span class="text-xs text-ink-soft">·</span>
+                      <span class="text-xs text-ink-soft">${d.year}</span>
+                      ${d.license === 'CC-BY-4.0' ? '<span class="text-xs px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">CC-BY-4.0</span>' : ''}
+                    </div>
+                    <h3 class="font-display text-lg leading-snug text-ink mb-2">${d.title}</h3>
+                    <div class="text-sm text-ink-soft flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <span class="italic">${sp ? sp.sci : '多物种 · Multi-species'}</span>
+                      <span>·</span>
+                      <span><span class="font-mono">${d.samples}</span> 样本</span>
+                      <span>·</span>
+                      <span><span class="font-mono">${d.size}</span></span>
+                      <span>·</span>
+                      <span>来源: ${d.source}</span>
+                    </div>
+                  </div>
+                  <div class="flex flex-col gap-2 shrink-0">
+                    <a href="${d.external}" target="_blank" rel="noopener" class="btn-ghost text-xs whitespace-nowrap">原始仓库 ↗</a>
+                    <a href="#" class="btn-primary text-xs whitespace-nowrap">浏览样本</a>
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </div>
+        <div class="mt-8 flex justify-center">
+          <button class="btn-ghost">加载更多数据集</button>
+        </div>
+      </main>
+    </div>
+  `;
+}
+
+// ============================================================================
+// GERMPLASM — Standalone Germplasm Browser
+// ============================================================================
+function renderGermplasm(app) {
+  const wickham = GERMPLASM_HEVEA.filter(g => g.registry === 'Wickham').length;
+  const wild = GERMPLASM_HEVEA.filter(g => g.registry === 'Wild Brazilian').length;
+  app.innerHTML = `
+    <div class="bg-gradient-to-b from-paper-warm to-cream border-b border-line">
+      <div class="max-w-7xl mx-auto px-6 py-14">
+        <div class="text-xs uppercase tracking-[0.2em] text-ink-soft mb-3">Germplasm · 种质资源</div>
+        <h1 class="font-display text-5xl text-primary leading-tight">产胶植物种质资源</h1>
+        <p class="mt-4 text-ink-soft max-w-3xl text-lg leading-relaxed">收录 <em>Hevea</em> Wickham 群体、野生巴西种质、橡胶草自然居群、银胶菊育种系等，支持按表型、产地、亲本、抗性筛选，并提供材料索取联系入口。本页当前以巴西橡胶树种质为示例。</p>
+      </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-6 py-10">
+      <div class="grid md:grid-cols-4 gap-4 mb-10">
+        <div class="card-paper p-5"><div class="font-display text-3xl text-primary">${fmtNum(19141)}</div><div class="text-xs text-ink-soft uppercase tracking-wider mt-1">登记累计</div></div>
+        <div class="card-paper p-5"><div class="font-display text-3xl text-primary">${wickham}</div><div class="text-xs text-ink-soft uppercase tracking-wider mt-1">Wickham 群体 (示例)</div></div>
+        <div class="card-paper p-5"><div class="font-display text-3xl text-primary">${wild}</div><div class="text-xs text-ink-soft uppercase tracking-wider mt-1">野生巴西种质 (示例)</div></div>
+        <div class="card-paper p-5"><div class="font-display text-3xl text-accent-dark">312</div><div class="text-xs text-ink-soft uppercase tracking-wider mt-1">TKS 居群 (示例)</div></div>
+      </div>
+
+      <div class="card-paper p-6 mb-8">
+        <div class="flex items-baseline justify-between mb-4">
+          <h2 class="font-display text-2xl text-primary">Hevea brasiliensis · 重要克隆系</h2>
+          <div class="flex gap-2">
+            <button class="btn-ghost text-xs">导出 CSV</button>
+            <button class="btn-ghost text-xs">导出 JSON</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2 mb-4 text-sm">
+          <input type="text" placeholder="按克隆名 / 亲本搜索..." class="flex-1 min-w-[200px] border border-line rounded px-3 py-2 bg-cream">
+          <select class="border border-line rounded px-2 py-2 bg-cream text-sm"><option>全部产地</option><option>Malaysia</option><option>Indonesia</option><option>Brazil</option></select>
+          <select class="border border-line rounded px-2 py-2 bg-cream text-sm"><option>全部登记</option><option>Wickham</option><option>Wild Brazilian</option></select>
+          <select class="border border-line rounded px-2 py-2 bg-cream text-sm"><option>全部产量等级</option><option>高</option><option>中</option><option>低</option></select>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead><tr class="border-b-2 border-line text-left text-xs uppercase tracking-wider text-ink-soft">
+              <th class="py-3 pr-3">克隆 / Clone</th>
+              <th class="py-3 pr-3">产地</th>
+              <th class="py-3 pr-3">登记年</th>
+              <th class="py-3 pr-3">亲本</th>
+              <th class="py-3 pr-3">产量</th>
+              <th class="py-3 pr-3">特征 / 抗性</th>
+              <th class="py-3 pr-3">登记群体</th>
+              <th class="py-3"></th>
+            </tr></thead>
+            <tbody>
+              ${GERMPLASM_HEVEA.map(g => `
+                <tr class="border-b border-line hover:bg-paper-warm/40">
+                  <td class="py-3 pr-3 font-mono font-semibold text-primary">${g.clone}</td>
+                  <td class="py-3 pr-3 text-ink-soft">${g.origin}</td>
+                  <td class="py-3 pr-3 font-mono text-ink-soft">${g.year}</td>
+                  <td class="py-3 pr-3 font-mono text-xs text-ink-soft">${g.parent}</td>
+                  <td class="py-3 pr-3"><span class="text-xs px-2 py-0.5 rounded ${g.yield.startsWith('高') ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : g.yield.startsWith('中') ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-stone-100 text-stone-700 border border-stone-300'}">${g.yield}</span></td>
+                  <td class="py-3 pr-3 text-xs text-ink-soft max-w-xs">${g.traits}</td>
+                  <td class="py-3 pr-3"><span class="text-xs px-2 py-0.5 rounded bg-paper-warm border border-line">${g.registry}</span></td>
+                  <td class="py-3"><a href="#" class="text-xs link-u text-accent-dark whitespace-nowrap">详情 →</a></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="mt-4 text-xs text-ink-soft flex items-center justify-between flex-wrap gap-2">
+          <span>显示 ${GERMPLASM_HEVEA.length} / ${fmtNum(19141)} 份种质 · 完整数据集需登录后请求</span>
+          <a href="#" class="link-u text-accent-dark">索取材料样本 / Request material →</a>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-6">
+        <div class="card-paper p-6">
+          <h3 class="font-display text-xl text-primary mb-3">地理分布示意</h3>
+          <svg viewBox="0 0 600 280" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+            <rect width="600" height="280" fill="#F2EDD9"/>
+            <path d="M 40 80 Q 80 60 130 90 L 180 130 L 220 180 L 200 220 L 150 230 L 90 200 Z" fill="#D9CFB6" stroke="#9A8E78" stroke-width="0.5"/>
+            <path d="M 280 70 Q 340 50 400 80 L 440 110 L 460 140 L 440 170 L 380 180 L 320 160 L 280 130 Z" fill="#D9CFB6" stroke="#9A8E78" stroke-width="0.5"/>
+            <path d="M 470 80 Q 520 70 560 90 L 580 120 L 570 150 L 540 170 L 500 160 L 480 130 Z" fill="#D9CFB6" stroke="#9A8E78" stroke-width="0.5"/>
+            <text x="120" y="160" font-family="Fraunces" font-style="italic" font-size="11" fill="#5C4A2E">Amazon (Wild)</text>
+            <circle cx="155" cy="180" r="6" fill="#C77F2C" opacity="0.7"/>
+            <circle cx="135" cy="190" r="5" fill="#C77F2C" opacity="0.7"/>
+            <circle cx="170" cy="160" r="4" fill="#C77F2C" opacity="0.7"/>
+            <text x="430" y="130" font-family="Fraunces" font-style="italic" font-size="11" fill="#5C4A2E">SE Asia</text>
+            <circle cx="430" cy="145" r="9" fill="#2C4A2C" opacity="0.7"/>
+            <circle cx="445" cy="155" r="7" fill="#2C4A2C" opacity="0.7"/>
+            <circle cx="415" cy="160" r="6" fill="#2C4A2C" opacity="0.7"/>
+            <text x="490" y="135" font-family="Fraunces" font-style="italic" font-size="11" fill="#5C4A2E">W. Africa</text>
+            <circle cx="510" cy="150" r="5" fill="#4A6B47" opacity="0.7"/>
+            <circle cx="525" cy="140" r="4" fill="#4A6B47" opacity="0.7"/>
+            <text x="20" y="270" font-size="9" fill="#9A8E78" font-family="JetBrains Mono">点大小 ∝ 已收录种质数 · 示意图</text>
+          </svg>
+        </div>
+        <div class="card-paper p-6">
+          <h3 class="font-display text-xl text-primary mb-3">产量分布</h3>
+          <svg viewBox="0 0 400 220" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+            <line x1="50" y1="20" x2="50" y2="180" stroke="#9A8E78" stroke-width="1"/>
+            <line x1="50" y1="180" x2="380" y2="180" stroke="#9A8E78" stroke-width="1"/>
+            <rect x="80" y="100" width="40" height="80" fill="#2C4A2C"/>
+            <rect x="140" y="60" width="40" height="120" fill="#4A6B47"/>
+            <rect x="200" y="90" width="40" height="90" fill="#C77F2C"/>
+            <rect x="260" y="130" width="40" height="50" fill="#A56A24"/>
+            <rect x="320" y="155" width="40" height="25" fill="#9A8E78"/>
+            <text x="100" y="195" font-size="10" fill="#5C4A2E" text-anchor="middle">&lt;1000</text>
+            <text x="160" y="195" font-size="10" fill="#5C4A2E" text-anchor="middle">1000-1500</text>
+            <text x="220" y="195" font-size="10" fill="#5C4A2E" text-anchor="middle">1500-2000</text>
+            <text x="280" y="195" font-size="10" fill="#5C4A2E" text-anchor="middle">2000-2500</text>
+            <text x="340" y="195" font-size="10" fill="#5C4A2E" text-anchor="middle">&gt;2500</text>
+            <text x="200" y="215" font-size="10" fill="#9A8E78" text-anchor="middle" font-family="JetBrains Mono">干胶产量 kg/ha/yr (Wickham 群体, 示意)</text>
+            <text x="30" y="100" font-size="9" fill="#9A8E78" text-anchor="middle" transform="rotate(-90 30 100)" font-family="JetBrains Mono">克隆数</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// LITERATURE — Publications Browser
+// ============================================================================
+function renderLiterature(app) {
+  const tags = [...new Set(PUBLICATIONS.map(p => p.tag))];
+  const yearGroups = PUBLICATIONS.reduce((acc, p) => { (acc[p.year] = acc[p.year] || []).push(p); return acc; }, {});
+  const years = Object.keys(yearGroups).sort((a, b) => b - a);
+  app.innerHTML = `
+    <div class="bg-gradient-to-b from-paper-warm to-cream border-b border-line">
+      <div class="max-w-7xl mx-auto px-6 py-14">
+        <div class="text-xs uppercase tracking-[0.2em] text-ink-soft mb-3">Literature · 文献库</div>
+        <h1 class="font-display text-5xl text-primary leading-tight">产胶植物相关文献</h1>
+        <p class="mt-4 text-ink-soft max-w-3xl text-lg leading-relaxed">人工策展、与 RubberDB 数据互联的同行评议文献。每篇文献链接到其涉及的物种、基因、数据集与样本，支持反向追溯：从一个基因 / 一个克隆系 / 一份原始数据回到来源研究。</p>
+        <div class="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div><div class="font-display text-3xl text-primary">${PUBLICATIONS.length}+</div><div class="text-xs text-ink-soft uppercase tracking-wider mt-1">已收录文献</div></div>
+          <div><div class="font-display text-3xl text-primary">${tags.length}</div><div class="text-xs text-ink-soft uppercase tracking-wider mt-1">研究主题</div></div>
+          <div><div class="font-display text-3xl text-primary">2018-${Math.max(...PUBLICATIONS.map(p=>p.year))}</div><div class="text-xs text-ink-soft uppercase tracking-wider mt-1">覆盖年份</div></div>
+          <div><div class="font-display text-3xl text-accent-dark">每周</div><div class="text-xs text-ink-soft uppercase tracking-wider mt-1">PubMed 自动同步</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-6 py-10 grid grid-cols-12 gap-8">
+      <aside class="col-span-12 md:col-span-3 space-y-6">
+        <div class="card-paper p-5">
+          <div class="font-display text-lg text-primary mb-3">研究主题</div>
+          <div class="space-y-2 text-sm">
+            ${tags.map(t => `<label class="flex items-center gap-2 cursor-pointer hover:text-primary"><input type="checkbox" checked class="accent-primary"> <span class="flex-1">${t}</span><span class="text-xs text-ink-soft">${PUBLICATIONS.filter(p => p.tag === t).length}</span></label>`).join('')}
+          </div>
+        </div>
+        <div class="card-paper p-5">
+          <div class="font-display text-lg text-primary mb-3">物种</div>
+          <div class="space-y-2 text-sm">
+            ${SPECIES.slice(0, 5).map(s => {
+              const c = PUBLICATIONS.filter(p => p.species === s.id || p.species === 'multi').length;
+              return `<label class="flex items-center gap-2 cursor-pointer hover:text-primary"><input type="checkbox" checked class="accent-primary"> <span class="flex-1 italic">${s.sci}</span><span class="text-xs text-ink-soft">${c}</span></label>`;
+            }).join('')}
+          </div>
+        </div>
+        <div class="card-paper p-5 bg-primary/5 border-primary/30">
+          <div class="font-display text-base text-primary mb-2">Cite RubberDB</div>
+          <div class="text-xs text-ink-soft leading-relaxed">如果 RubberDB 对您的研究有帮助，请引用我们的数据论文 (即将发表) 与原始数据贡献者。</div>
+          <a href="#" class="mt-3 inline-block text-xs link-u text-accent-dark">引用指南 →</a>
+        </div>
+      </aside>
+
+      <main class="col-span-12 md:col-span-9">
+        <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
+          <div class="flex items-center gap-3">
+            <div class="text-sm text-ink-soft">显示 <span class="font-semibold text-ink">${PUBLICATIONS.length}</span> 篇文献</div>
+            <input type="text" placeholder="按标题 / 作者 / DOI 检索..." class="border border-line rounded px-3 py-1.5 bg-cream text-sm w-72">
+          </div>
+          <div class="flex items-center gap-2 text-sm">
+            <span class="text-ink-soft">排序:</span>
+            <select class="border border-line rounded px-2 py-1.5 bg-cream text-sm">
+              <option>发表年份 ↓</option><option>引用数 ↓</option><option>关联数据量 ↓</option>
+            </select>
+          </div>
+        </div>
+        ${years.map(y => `
+          <div class="mb-8">
+            <div class="font-display text-2xl text-primary border-b border-line pb-2 mb-4 flex items-baseline justify-between">
+              <span>${y}</span>
+              <span class="text-sm text-ink-soft font-sans">${yearGroups[y].length} 篇</span>
+            </div>
+            <div class="space-y-3">
+              ${yearGroups[y].map(p => {
+                const sp = p.species === 'multi' ? null : SPECIES.find(s => s.id === p.species);
+                return `
+                  <article class="card-paper p-5 hover:shadow-md transition">
+                    <div class="flex items-baseline gap-2 mb-2 flex-wrap">
+                      <span class="text-xs px-2 py-0.5 rounded bg-accent/10 text-accent-dark border border-accent/30">${p.tag}</span>
+                      <span class="text-xs italic text-ink-soft">${sp ? sp.sci : 'Multi-species'}</span>
+                      <span class="text-xs text-ink-soft">·</span>
+                      <span class="text-xs font-mono text-ink-soft">${p.journal}</span>
+                    </div>
+                    <h3 class="font-display text-lg leading-snug text-ink mb-2">${p.title}</h3>
+                    <div class="text-sm text-ink-soft mb-3">${p.authors}</div>
+                    <div class="flex items-center gap-3 text-xs flex-wrap">
+                      <a href="https://doi.org/${p.doi}" target="_blank" rel="noopener" class="font-mono text-accent-dark hover:underline">DOI: ${p.doi}</a>
+                      <span class="text-ink-soft">·</span>
+                      <a href="#" class="link-u text-primary">关联数据集 (3)</a>
+                      <span class="text-ink-soft">·</span>
+                      <a href="#" class="link-u text-primary">关联基因 (12)</a>
+                      <span class="text-ink-soft">·</span>
+                      <a href="#" class="link-u text-ink-soft">导出 BibTeX</a>
+                    </div>
+                  </article>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `).join('')}
+        <div class="text-center mt-8"><button class="btn-ghost">加载更早文献</button></div>
+      </main>
+    </div>
+  `;
+}
+
+// ============================================================================
+// UPLOAD — Multi-step Submission Wizard
+// ============================================================================
+function renderUpload(app) {
+  app.innerHTML = `
+    <div class="bg-gradient-to-b from-paper-warm to-cream border-b border-line">
+      <div class="max-w-5xl mx-auto px-6 py-14">
+        <div class="text-xs uppercase tracking-[0.2em] text-ink-soft mb-3">Submit Data · 数据提交</div>
+        <h1 class="font-display text-5xl text-primary leading-tight">向 RubberDB 共享数据</h1>
+        <p class="mt-4 text-ink-soft max-w-3xl text-lg leading-relaxed">支持上传 (a) 转录组 / 基因组 / 蛋白组等组学数据；(b) 表型与种质材料登记信息；(c) 已发表数据的 RubberDB 索引登记。所有提交都会经过格式校验与人工审核，审核通过后获得稳定 RubDB-* 编号并 minted DOI。</p>
+      </div>
+    </div>
+
+    <div class="max-w-5xl mx-auto px-6 py-10">
+      <div class="card-paper p-6 mb-8">
+        <ol class="grid grid-cols-4 gap-2">
+          ${[['1', '选择类型', true], ['2', '元数据', false], ['3', '上传文件', false], ['4', '审核与提交', false]].map(([n, label, active]) => `
+            <li class="flex flex-col items-center text-center">
+              <div class="w-10 h-10 rounded-full flex items-center justify-center font-display text-lg ${active ? 'bg-primary text-cream' : 'bg-paper-warm border border-line text-ink-soft'}">${n}</div>
+              <div class="mt-2 text-xs ${active ? 'text-primary font-semibold' : 'text-ink-soft'}">${label}</div>
+            </li>
+          `).join('')}
+        </ol>
+        <div class="mt-3 h-1 bg-paper-warm rounded-full overflow-hidden">
+          <div class="h-full bg-primary" style="width: 25%"></div>
+        </div>
+      </div>
+
+      <section class="card-paper p-8 mb-6">
+        <h2 class="font-display text-2xl text-primary mb-2">第 1 步 · 选择提交类型</h2>
+        <p class="text-sm text-ink-soft mb-6">请选择最匹配您所提交数据的类型，每种类型会触发不同的元数据模板与审核流程。</p>
+        <div class="grid md:grid-cols-2 gap-4">
+          ${[
+            { icon: '🧬', title: '组学原始数据', desc: '测序 / 质谱 / 芯片原始 reads；自动生成质控报告并入主索引。', sub: 'FASTQ / BAM / mzML / IDAT', sel: true },
+            { icon: '📊', title: '已处理矩阵', desc: '表达矩阵、变异 VCF、表观标记 BigWig 等可直接进入分析模块。', sub: 'CSV / TSV / VCF / BigWig' },
+            { icon: '🌾', title: '种质 / 表型', desc: '克隆系登记、田间表型记录、抗性评价；与 Germplasm 模块对接。', sub: 'Excel / CSV 表格' },
+            { icon: '📚', title: '索引已发表数据', desc: '将已存于 NCBI / EBI / GSA-CNCB 的数据登记到 RubberDB 检索索引。', sub: '只需 accession 号' },
+            { icon: '🧪', title: '基因功能注释', desc: '提交基因功能验证结果、突变体表型、CRISPR 编辑数据。', sub: 'PDF / 表格 / 图片' },
+            { icon: '🗺️', title: '通路或网络', desc: '提交手工策展的代谢通路 / 调控网络 SBML 模型。', sub: 'SBML / SBGN / JSON' },
+          ].map(opt => `
+            <label class="card-paper p-5 cursor-pointer hover:shadow-md transition ${opt.sel ? 'ring-2 ring-primary border-primary' : ''}">
+              <div class="flex items-start gap-3">
+                <input type="radio" name="datatype" ${opt.sel ? 'checked' : ''} class="mt-1 accent-primary">
+                <div class="flex-1">
+                  <div class="font-display text-lg text-ink mb-1">${opt.icon} ${opt.title}</div>
+                  <div class="text-sm text-ink-soft mb-2">${opt.desc}</div>
+                  <div class="text-xs font-mono text-accent-dark">${opt.sub}</div>
+                </div>
+              </div>
+            </label>
+          `).join('')}
+        </div>
+      </section>
+
+      <section class="card-paper p-8 mb-6 opacity-60">
+        <h2 class="font-display text-2xl text-primary mb-2">第 2 步 · 元数据 (预览)</h2>
+        <p class="text-sm text-ink-soft mb-5">填写符合 MIxS / MINSEQE 等社区标准的最小元数据集。带 <span class="text-rose-600">*</span> 为必填。</p>
+        <div class="grid md:grid-cols-2 gap-5">
+          <label class="block"><span class="text-sm text-ink-soft">数据标题 <span class="text-rose-600">*</span></span><input type="text" placeholder="e.g. RNA-seq of high-yield Hevea clones..." class="mt-1 w-full border border-line rounded px-3 py-2 bg-cream"></label>
+          <label class="block"><span class="text-sm text-ink-soft">物种 <span class="text-rose-600">*</span></span><select class="mt-1 w-full border border-line rounded px-3 py-2 bg-cream"><option>选择物种...</option>${SPECIES.map(s => `<option value="${s.id}">${s.sci}</option>`).join('')}</select></label>
+          <label class="block"><span class="text-sm text-ink-soft">组织 / 样本类型 <span class="text-rose-600">*</span></span><input type="text" placeholder="e.g. latex, root, leaf" class="mt-1 w-full border border-line rounded px-3 py-2 bg-cream"></label>
+          <label class="block"><span class="text-sm text-ink-soft">测序平台</span><input type="text" placeholder="e.g. Illumina NovaSeq 6000" class="mt-1 w-full border border-line rounded px-3 py-2 bg-cream"></label>
+          <label class="block md:col-span-2"><span class="text-sm text-ink-soft">摘要描述 <span class="text-rose-600">*</span></span><textarea rows="3" placeholder="实验设计 / 样本来源 / 主要结论..." class="mt-1 w-full border border-line rounded px-3 py-2 bg-cream font-sans"></textarea></label>
+          <label class="block"><span class="text-sm text-ink-soft">许可证 <span class="text-rose-600">*</span></span><select class="mt-1 w-full border border-line rounded px-3 py-2 bg-cream"><option>CC0</option><option>CC-BY-4.0</option><option>CC-BY-NC-4.0</option><option>禁止下载 (索取制)</option></select></label>
+          <label class="block"><span class="text-sm text-ink-soft">通讯作者邮箱 <span class="text-rose-600">*</span></span><input type="email" placeholder="pi@institute.edu" class="mt-1 w-full border border-line rounded px-3 py-2 bg-cream"></label>
+        </div>
+      </section>
+
+      <section class="card-paper p-8 mb-6 opacity-60">
+        <h2 class="font-display text-2xl text-primary mb-2">第 3 步 · 上传文件 (预览)</h2>
+        <div class="border-2 border-dashed border-line rounded-lg p-10 text-center bg-paper-warm/40">
+          <div class="text-5xl mb-3">📁</div>
+          <div class="font-display text-lg text-ink mb-1">拖拽文件到此处或点击选择</div>
+          <div class="text-sm text-ink-soft">支持单文件 ≤ 50 GB · 大文件请使用 Aspera / S3 多段上传 (将提供凭证)</div>
+          <button class="btn-ghost mt-4 text-sm">选择文件</button>
+        </div>
+        <div class="mt-4 text-xs text-ink-soft">✓ 自动 MD5 校验 · ✓ FASTQ 格式与质量分布预检 · ✓ 大文件断点续传</div>
+      </section>
+
+      <div class="flex items-center justify-between mt-8">
+        <button class="btn-ghost">← 返回</button>
+        <div class="flex items-center gap-3">
+          <a href="#" class="text-sm link-u text-ink-soft">保存草稿</a>
+          <button class="btn-primary">下一步: 元数据 →</button>
+        </div>
+      </div>
+
+      <div class="mt-12 grid md:grid-cols-3 gap-4 text-sm">
+        <div class="card-paper p-5"><div class="font-display text-base text-primary mb-2">📋 提交协议</div><div class="text-ink-soft text-xs leading-relaxed">遵循 FAIR 原则 (Findable, Accessible, Interoperable, Reusable) ；元数据采用 MIxS 标准。</div></div>
+        <div class="card-paper p-5"><div class="font-display text-base text-primary mb-2">🔍 审核流程</div><div class="text-ink-soft text-xs leading-relaxed">领域编辑 + 数据策展员双盲审核；典型周期 5-10 个工作日。</div></div>
+        <div class="card-paper p-5"><div class="font-display text-base text-primary mb-2">🏷️ 引用与署名</div><div class="text-ink-soft text-xs leading-relaxed">通过审核后获得 RubDB-* 稳定编号与 DOI；可作为论文数据可用性声明引用。</div></div>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// API — Public REST API documentation
+// ============================================================================
+function renderApi(app) {
+  const endpoints = [
+    { m: 'GET', path: '/api/v1/species', desc: '列出所有物种及其元数据', tags: ['core'] },
+    { m: 'GET', path: '/api/v1/species/{id}', desc: '获取单个物种的完整记录', tags: ['core'] },
+    { m: 'GET', path: '/api/v1/genes', desc: '基因检索；支持 q / species / family / chrom / pos 参数', tags: ['core'] },
+    { m: 'GET', path: '/api/v1/genes/{id}', desc: '基因详情：序列、注释、表达、同源', tags: ['core'] },
+    { m: 'GET', path: '/api/v1/genes/{id}/sequence', desc: '获取基因的 CDS / 蛋白 / 上下游序列 (FASTA)', tags: ['sequence'] },
+    { m: 'GET', path: '/api/v1/genes/{id}/expression', desc: '跨数据集的表达谱 (TPM 矩阵)', tags: ['expression'] },
+    { m: 'GET', path: '/api/v1/orthologs/{gene_id}', desc: '获取一个基因在其他物种中的直系同源', tags: ['orthology'] },
+    { m: 'GET', path: '/api/v1/families', desc: '列出基因家族', tags: ['family'] },
+    { m: 'GET', path: '/api/v1/families/{id}', desc: '家族成员、系统发育树、域结构', tags: ['family'] },
+    { m: 'GET', path: '/api/v1/datasets', desc: '数据集列表，支持 type/species/year 过滤', tags: ['data'] },
+    { m: 'GET', path: '/api/v1/datasets/{id}', desc: '数据集元数据与样本清单', tags: ['data'] },
+    { m: 'GET', path: '/api/v1/datasets/{id}/files', desc: '获取该数据集所有文件的下载 URL (presigned, 1h)', tags: ['data', 'download'] },
+    { m: 'GET', path: '/api/v1/germplasm', desc: '种质资源检索', tags: ['germplasm'] },
+    { m: 'GET', path: '/api/v1/germplasm/{id}', desc: '种质详情', tags: ['germplasm'] },
+    { m: 'GET', path: '/api/v1/literature', desc: '文献检索', tags: ['literature'] },
+    { m: 'POST', path: '/api/v1/blast', desc: '提交 BLAST 任务，返回 job_id', tags: ['tools', 'async'] },
+    { m: 'GET', path: '/api/v1/blast/{job_id}', desc: '查询 BLAST 任务状态与结果', tags: ['tools', 'async'] },
+    { m: 'POST', path: '/api/v1/submissions', desc: '创建数据提交 (需 API key)', tags: ['submission', 'auth'] },
+    { m: 'POST', path: '/api/v1/submissions/{id}/upload-url', desc: '获取上传用 presigned S3 URL', tags: ['submission', 'auth'] },
+    { m: 'GET', path: '/api/v1/search', desc: '全站全文检索 (Elasticsearch 后端)', tags: ['search'] },
+  ];
+  const mc = (m) => m === 'GET' ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : m === 'POST' ? 'bg-blue-100 text-blue-800 border-blue-300' : 'bg-amber-100 text-amber-800 border-amber-300';
+  app.innerHTML = `
+    <div class="bg-gradient-to-b from-paper-warm to-cream border-b border-line">
+      <div class="max-w-7xl mx-auto px-6 py-14">
+        <div class="text-xs uppercase tracking-[0.2em] text-ink-soft mb-3">REST API · v1</div>
+        <h1 class="font-display text-5xl text-primary leading-tight">RubberDB Public API</h1>
+        <p class="mt-4 text-ink-soft max-w-3xl text-lg leading-relaxed">JSON over HTTPS · OpenAPI 3.1 兼容 · 支持匿名只读访问与 API key 认证写入。所有公开数据均可通过 API 程序化访问，便于集成到分析流程 (Snakemake / Nextflow) 与第三方工具。</p>
+        <div class="mt-6 flex flex-wrap gap-3 text-sm">
+          <span class="font-mono text-xs px-3 py-1.5 rounded-full bg-primary/10 text-primary border border-primary/20">Base URL: https://api.rubberdb.org/v1</span>
+          <span class="px-3 py-1.5 rounded-full bg-accent/10 text-accent-dark border border-accent/20">100 req/min · 匿名</span>
+          <span class="px-3 py-1.5 rounded-full bg-paper-warm border border-line text-ink-soft">10000 req/min · 注册</span>
+          <a href="#" class="link-u text-accent-dark px-3 py-1.5 inline-flex items-center">OpenAPI Spec ↓</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-6 py-10 grid grid-cols-12 gap-8">
+      <aside class="col-span-12 md:col-span-3">
+        <div class="card-paper p-5 sticky top-24">
+          <div class="font-display text-base text-primary mb-3">目录</div>
+          <ul class="text-sm space-y-2">
+            <li><a href="#quickstart" class="link-u text-ink-soft hover:text-primary">快速开始</a></li>
+            <li><a href="#auth" class="link-u text-ink-soft hover:text-primary">认证</a></li>
+            <li><a href="#endpoints" class="link-u text-ink-soft hover:text-primary">端点列表</a></li>
+            <li><a href="#examples" class="link-u text-ink-soft hover:text-primary">代码示例</a></li>
+            <li><a href="#errors" class="link-u text-ink-soft hover:text-primary">错误码</a></li>
+            <li><a href="#sdks" class="link-u text-ink-soft hover:text-primary">SDK</a></li>
+          </ul>
+        </div>
+      </aside>
+
+      <main class="col-span-12 md:col-span-9 space-y-10">
+        <section id="quickstart" class="card-paper p-6">
+          <h2 class="font-display text-2xl text-primary mb-3">快速开始</h2>
+          <p class="text-sm text-ink-soft mb-4">下面的示例获取 <em>Hevea brasiliensis</em> 的所有 CPT 家族基因：</p>
+          <pre class="bg-ink/95 text-cream/90 rounded-lg p-4 overflow-x-auto text-xs font-mono leading-relaxed"><span class="text-emerald-300"># curl</span>
+curl -s 'https://api.rubberdb.org/v1/genes?species=hevea_brasiliensis&family=CPT-CPTL' \\
+  -H 'Accept: application/json' | jq '.results[] | .id'
+
+<span class="text-emerald-300"># Python</span>
+import requests
+r = requests.get('https://api.rubberdb.org/v1/genes',
+                 params={'species': 'hevea_brasiliensis', 'family': 'CPT-CPTL'})
+genes = r.json()['results']
+print(len(genes), 'genes returned')</pre>
+        </section>
+
+        <section id="auth" class="card-paper p-6">
+          <h2 class="font-display text-2xl text-primary mb-3">认证</h2>
+          <p class="text-sm text-ink-soft mb-3">只读端点匿名可访问，限速 100 req/min。提交数据、创建任务、申请高速率限速需 API key。</p>
+          <pre class="bg-ink/95 text-cream/90 rounded-lg p-4 overflow-x-auto text-xs font-mono">curl -H "Authorization: Bearer $RUBBERDB_TOKEN" \\
+     -H "Content-Type: application/json" \\
+     -d '{...}' \\
+     https://api.rubberdb.org/v1/submissions</pre>
+          <p class="text-xs text-ink-soft mt-3">在用户中心 → API Keys 中申请，每位用户最多 5 个 token，可按 scope 限定。</p>
+        </section>
+
+        <section id="endpoints">
+          <h2 class="font-display text-2xl text-primary mb-4">端点列表 (v1)</h2>
+          <div class="card-paper overflow-hidden">
+            <table class="w-full text-sm">
+              <thead><tr class="bg-paper-warm border-b-2 border-line text-left text-xs uppercase tracking-wider text-ink-soft">
+                <th class="py-3 px-4">方法</th><th class="py-3 px-4">路径</th><th class="py-3 px-4">描述</th><th class="py-3 px-4">标签</th>
+              </tr></thead>
+              <tbody>
+                ${endpoints.map(e => `
+                  <tr class="border-b border-line/60 hover:bg-paper-warm/40">
+                    <td class="py-3 px-4"><span class="font-mono text-xs px-2 py-1 rounded border ${mc(e.m)}">${e.m}</span></td>
+                    <td class="py-3 px-4 font-mono text-xs text-primary">${e.path}</td>
+                    <td class="py-3 px-4 text-ink-soft text-xs">${e.desc}</td>
+                    <td class="py-3 px-4">${e.tags.map(t => `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-paper-warm border border-line text-ink-soft mr-1">${t}</span>`).join('')}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="examples" class="card-paper p-6">
+          <h2 class="font-display text-2xl text-primary mb-3">响应示例</h2>
+          <p class="text-sm text-ink-soft mb-3"><span class="font-mono">GET /api/v1/genes/HbCPT5</span></p>
+          <pre class="bg-ink/95 text-cream/90 rounded-lg p-4 overflow-x-auto text-xs font-mono leading-relaxed">{
+  <span class="text-amber-300">"id"</span>: <span class="text-emerald-300">"HbCPT5"</span>,
+  <span class="text-amber-300">"species"</span>: <span class="text-emerald-300">"hevea_brasiliensis"</span>,
+  <span class="text-amber-300">"family"</span>: <span class="text-emerald-300">"CPT-CPTL"</span>,
+  <span class="text-amber-300">"location"</span>: { <span class="text-amber-300">"chr"</span>: <span class="text-emerald-300">"Chr8"</span>, <span class="text-amber-300">"start"</span>: 14283910, <span class="text-amber-300">"end"</span>: 14289774, <span class="text-amber-300">"strand"</span>: <span class="text-emerald-300">"+"</span> },
+  <span class="text-amber-300">"function"</span>: <span class="text-emerald-300">"cis-prenyltransferase, latex-specific"</span>,
+  <span class="text-amber-300">"go"</span>: [<span class="text-emerald-300">"GO:0008834"</span>, <span class="text-emerald-300">"GO:0016765"</span>],
+  <span class="text-amber-300">"orthologs"</span>: [
+    { <span class="text-amber-300">"species"</span>: <span class="text-emerald-300">"taraxacum_kok_saghyz"</span>, <span class="text-amber-300">"id"</span>: <span class="text-emerald-300">"TkCPT3"</span>, <span class="text-amber-300">"identity"</span>: 71.3 }
+  ],
+  <span class="text-amber-300">"_links"</span>: {
+    <span class="text-amber-300">"sequence"</span>: <span class="text-emerald-300">"/api/v1/genes/HbCPT5/sequence"</span>,
+    <span class="text-amber-300">"expression"</span>: <span class="text-emerald-300">"/api/v1/genes/HbCPT5/expression"</span>
+  }
+}</pre>
+        </section>
+
+        <section id="errors" class="card-paper p-6">
+          <h2 class="font-display text-2xl text-primary mb-3">错误码</h2>
+          <div class="grid md:grid-cols-2 gap-3 text-sm">
+            ${[['400', 'Bad Request — 参数缺失或类型错误'], ['401', 'Unauthorized — API key 无效'], ['403', 'Forbidden — 权限不足'], ['404', 'Not Found — 资源不存在'], ['409', 'Conflict — 提交冲突'], ['422', 'Unprocessable — 校验失败'], ['429', 'Too Many Requests — 触发速率限制'], ['500', 'Internal Server Error']].map(([c, d]) => `
+              <div class="flex gap-3"><span class="font-mono text-xs px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 shrink-0">${c}</span><span class="text-ink-soft">${d}</span></div>
+            `).join('')}
+          </div>
+        </section>
+
+        <section id="sdks" class="card-paper p-6">
+          <h2 class="font-display text-2xl text-primary mb-3">官方 SDK</h2>
+          <div class="grid md:grid-cols-3 gap-4 text-sm">
+            <div class="border border-line rounded p-4"><div class="font-display text-lg text-primary mb-1">🐍 Python</div><pre class="text-xs font-mono text-ink-soft">pip install rubberdb</pre><a href="#" class="text-xs link-u text-accent-dark mt-2 inline-block">PyPI →</a></div>
+            <div class="border border-line rounded p-4"><div class="font-display text-lg text-primary mb-1">🟦 R</div><pre class="text-xs font-mono text-ink-soft">install.packages("rubberdb")</pre><a href="#" class="text-xs link-u text-accent-dark mt-2 inline-block">CRAN →</a></div>
+            <div class="border border-line rounded p-4"><div class="font-display text-lg text-primary mb-1">🟩 CLI</div><pre class="text-xs font-mono text-ink-soft">brew install rubberdb-cli</pre><a href="#" class="text-xs link-u text-accent-dark mt-2 inline-block">GitHub →</a></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  `;
+}
+
+// ============================================================================
+// ABOUT — Mission, Team, Citation
+// ============================================================================
+function renderAbout(app) {
+  app.innerHTML = `
+    <div class="bg-gradient-to-b from-paper-warm to-cream border-b border-line">
+      <div class="max-w-5xl mx-auto px-6 py-16">
+        <div class="text-xs uppercase tracking-[0.2em] text-ink-soft mb-3">About</div>
+        <h1 class="font-display text-5xl text-primary leading-tight">关于 RubberDB</h1>
+        <p class="mt-5 text-ink-soft max-w-3xl text-xl leading-relaxed font-display italic">"将分散在世界各地、关于产胶植物的数据汇聚成一个可被发现、可被引用、可被再分析的整体。"</p>
+      </div>
+    </div>
+
+    <div class="max-w-5xl mx-auto px-6 py-12 space-y-12">
+      <section class="card-paper p-8">
+        <h2 class="font-display text-3xl text-primary mb-4">使命</h2>
+        <p class="text-ink leading-relaxed mb-3">天然橡胶是一种几乎不可被合成材料完全替代的战略物资。但与玉米、水稻、小麦等主粮作物相比，产胶植物 (<em>Hevea brasiliensis</em>、<em>Taraxacum kok-saghyz</em>、<em>Parthenium argentatum</em> 等) 的数据基础设施严重滞后 — 基因组散布在不同仓库、注释口径不一、文献与数据之间缺乏链接。</p>
+        <p class="text-ink leading-relaxed">RubberDB 致力于填补这一空白。我们整合多物种基因组、转录组、代谢组、表型与种质资源，构建跨物种的基因家族 / 通路 / 同源比较框架，并提供开放 API 与可下载工具链，服务于天然橡胶生物合成机理研究、橡胶替代来源育种和分子设计育种。</p>
+      </section>
+
+      <section>
+        <h2 class="font-display text-3xl text-primary mb-5">原则</h2>
+        <div class="grid md:grid-cols-2 gap-5">
+          ${[
+            ['🌐', '开放 (Open)', '所有索引数据免费、无需注册即可下载；元数据采用 CC0；原始数据沿用上游许可证。'],
+            ['🔗', '可链接 (Linked)', '物种 ↔ 基因 ↔ 数据集 ↔ 文献 ↔ 种质 五元链接；任何条目都可双向追溯。'],
+            ['📐', '标准化 (Standard)', '基因 ID、基因组坐标、文件格式遵循 GFF3 / FAIR / MIxS / OBO 等社区标准。'],
+            ['🔬', '可再分析 (Re-analyzable)', '提供 Nextflow / Snakemake 流程定义，原始数据可在 RubberDB 集群一键重跑。'],
+            ['📜', '可引用 (Citable)', '每个数据集和重要分析结果都有稳定 ID 与 DOI，可作为论文的数据可用性声明引用。'],
+            ['🌱', '物种公平 (Species-fair)', '不偏好任何单一物种；TKS、guayule、Eucommia 与 Hevea 享受同等数据基础设施。'],
+          ].map(([i, t, d]) => `
+            <div class="card-paper p-6"><div class="font-display text-xl text-primary mb-2">${i} ${t}</div><div class="text-sm text-ink-soft leading-relaxed">${d}</div></div>
+          `).join('')}
+        </div>
+      </section>
+
+      <section class="card-paper p-8">
+        <h2 class="font-display text-3xl text-primary mb-5">团队 (示意)</h2>
+        <div class="grid md:grid-cols-3 gap-5 text-sm">
+          ${[
+            { role: 'PI · 数据负责人', name: '待定', desc: '橡胶生物合成 / 比较基因组学' },
+            { role: '数据策展员', name: '招募中 (×2)', desc: '组学数据策展 / 元数据标准化' },
+            { role: '后端工程师', name: '招募中', desc: 'PostgreSQL / FastAPI / Elasticsearch' },
+            { role: '前端工程师', name: '招募中', desc: 'React / 数据可视化 / JBrowse 集成' },
+            { role: '生物信息分析', name: '招募中', desc: 'Nextflow 流程开发 / 注释流程' },
+            { role: '科学顾问', name: '橡胶研究所合作', desc: '领域问题导向 / 数据贡献' },
+          ].map(t => `
+            <div class="border border-line rounded p-4 hover:bg-paper-warm/40 transition">
+              <div class="text-xs uppercase tracking-wider text-accent-dark mb-1">${t.role}</div>
+              <div class="font-display text-base text-ink mb-1">${t.name}</div>
+              <div class="text-xs text-ink-soft">${t.desc}</div>
+            </div>
+          `).join('')}
+        </div>
+        <a href="mailto:join@rubberdb.org" class="mt-6 inline-flex btn-ghost">查看招募 / 加入我们 →</a>
+      </section>
+
+      <section class="card-paper p-8 bg-paper-warm/40">
+        <h2 class="font-display text-3xl text-primary mb-3">如何引用</h2>
+        <p class="text-sm text-ink-soft mb-4">如果 RubberDB 对您的研究有帮助，请引用 (数据论文待发表)：</p>
+        <pre class="bg-cream border border-line rounded p-4 text-xs font-mono leading-relaxed text-ink overflow-x-auto">RubberDB Consortium (${new Date().getFullYear()}). RubberDB: an integrated multi-species
+database for natural rubber-producing plants. <em>In preparation.</em>
+URL: https://rubberdb.org</pre>
+        <p class="text-xs text-ink-soft mt-3">同时请引用您所使用的具体数据集的原始作者 — 每个数据集页面都提供推荐引用。</p>
+      </section>
+
+      <section class="card-paper p-8">
+        <h2 class="font-display text-3xl text-primary mb-5">合作伙伴 (示意)</h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          ${['CATAS · 中国热带农业科学院', 'CIRAD · France', 'IRRI Rubber Network', 'NCBI / EBI / GSA-CNCB', '橡胶研究所合作单位', 'Russian dandelion 联盟', 'Guayule consortium', '其他 (招募中)'].map(p => `
+            <div class="border border-line rounded p-4 text-center text-xs text-ink-soft hover:border-primary/40 hover:bg-paper-warm/40 transition">${p}</div>
+          `).join('')}
+        </div>
+      </section>
+
+      <section class="card-paper p-8">
+        <h2 class="font-display text-3xl text-primary mb-3">联系</h2>
+        <div class="grid md:grid-cols-3 gap-5 text-sm">
+          <div><div class="text-xs uppercase tracking-wider text-ink-soft mb-1">一般咨询</div><a href="mailto:hello@rubberdb.org" class="link-u text-accent-dark">hello@rubberdb.org</a></div>
+          <div><div class="text-xs uppercase tracking-wider text-ink-soft mb-1">数据策展</div><a href="mailto:curate@rubberdb.org" class="link-u text-accent-dark">curate@rubberdb.org</a></div>
+          <div><div class="text-xs uppercase tracking-wider text-ink-soft mb-1">合作 / 媒体</div><a href="mailto:partners@rubberdb.org" class="link-u text-accent-dark">partners@rubberdb.org</a></div>
+        </div>
+      </section>
+
+      <div class="text-center text-xs text-ink-soft pb-8">本页所列信息为原型阶段示意 · 正式上线时将更新真实团队、合作单位与联系方式</div>
+    </div>
+  `;
+}
+function render404(app) { app.innerHTML = '<div class="max-w-7xl mx-auto px-6 py-20 text-center"><div class="font-display text-6xl">404</div><p class="mt-4">页面未找到</p><a href="#/" class="btn-primary mt-6 inline-flex">返回首页</a></div>'; }
+
+</script>
+</body>
+</html>
